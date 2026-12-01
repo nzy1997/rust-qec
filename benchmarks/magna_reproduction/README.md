@@ -4236,6 +4236,62 @@ and sampler setup, compilation, and exact query preparation. Time to the observe
 precision reports worker elapsed seconds and the attained relative standard error.
 Parallel worker seconds sum elapsed intervals and can exceed campaign wall time.
 
+#### Matched rmagna and Magna timing
+
+[PR #1346](https://github.com/nzy1997/rust-qec/pull/1346) measured both
+backends on an Apple M4 (macOS ARM64), using one thread and physical noise
+rate `p = 0.001`. Both integrated acceptance and target-error masses on the
+same four full-T circuits. The comparison used original Magna
+`56847478c840395735146ef1e1ccdc3d8aedc10f`, with six 1,024-attempt batches per
+circuit and backend across two runs. Both runs used seeds `2026100101`,
+`2026100102`, and `2026100103`.
+
+Rust preparation includes loading inputs, detector and sampler setup,
+compilation, and exact query preparation. Magna preparation times
+`compile_circuit` with physical sampling. Sampling measures production work
+per attempted draw. Process startup and each runner's one warmup draw are
+outside both timers. Each timing column takes the median across batches.
+Total time adds preparation and sampling within each batch before taking
+the median. Speedup divides the Magna total median by the Rust total median.
+The full-scoring percentage pools all six Rust batches and counts
+attempts entering the exact full-T scoring path, which can skip the target
+query at exact zero acceptance.
+
+| Circuit | Rust prep (ms) | Magna prep (ms) | Rust sampling (µs/attempt) | Magna sampling (µs/attempt) | Rust full scoring | Rust total (ms) | Magna total (ms) | Total speedup |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Color d3 | 6.40 | 45.86 | 0.86 | 4.51 | 1.17% | 7.22 | 50.49 | 6.99× |
+| Color d5 | 19.14 | 25.30 | 4.27 | 8.27 | 1.50% | 23.45 | 33.76 | 1.44× |
+| RP2 d3-T | 4.22 | 8.16 | 1.84 | 4.75 | 2.83% | 6.13 | 12.97 | 2.12× |
+| RP2 d5-T | 18.37 | 23.92 | 5.24 | 6.77 | 2.73% | 23.52 | 30.86 | 1.31× |
+
+Rust had the lower total time in all 24 paired batches. The PR also reports
+16,384 exact draw-by-draw comparisons and 36 matching exact histograms in the
+Rust A/B check. To replay the comparison, run the Rust/Magna command in
+[PR #1346](https://github.com/nzy1997/rust-qec/pull/1346) twice with distinct
+output directories.
+
+#### Historical comparison — sealed v1
+
+The [sealed v1 evidence](https://github.com/nzy1997/rust-qec/releases/tag/magna-paper-2610.22315-v1)
+records the earlier builds. Its matched-peer table reports the median
+**sampling time in µs per attempt**, with preparation and process startup
+outside the timer. The runs used one thread on macOS ARM64, `p = 0.001`, and
+three 1,024-attempt batches per circuit and backend. PPVM used 128 attempts per
+batch for RP2 d5-T and a coefficient threshold of `1e-10`.
+
+| Circuit | rmagna | Magna | Clifft 0.11 | SymFT | PPVM |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Color d3 | 107.23 | 4.74 | 0.332 | 0.261 | 17.00 |
+| Color d5 | 231.31 | 9.21 | 21.51 | 5.53 | 496.40 |
+| RP2 d3-T | 148.26 | 7.06 | 3.89 | 2.52 | 84.82 |
+| RP2 d5-T | 333.13 | 7.48 | 7,770.61 | 2,111.63 | 149,936.68 |
+
+The older Rust and Magna timings integrate masses. Clifft, SymFT, and PPVM
+sample Born outcomes. Comparing time to the same statistical precision across
+these estimators would also require their variances.
+
+#### Reproducing the sealed v1 matched-peer protocol
+
 Place the verified matched replay in the full results directory as `matched-peers`
 before running the full `check` command. The deposited 20-point curves and 20 Table II records are checked against their
 archive member hashes. The historical kernel, inputs, host, throughput scopes
