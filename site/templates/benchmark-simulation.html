@@ -37,6 +37,47 @@
 </section>
 <p><a href="../../validation/#historical-results">Historical measurements and CI regression checks</a></p>
 
+<section class="task-section" aria-labelledby="magna-cultivation-results">
+  <div class="section-heading">
+    <h2 id="magna-cultivation-results">Full-T cultivation — rmagna and Magna</h2>
+    <p class="section-copy">Both backends integrated acceptance and target-error masses on the same four circuits. The PR #1346 runs used an Apple M4 on macOS ARM64, one thread, physical noise rate <code>p = 0.001</code>, and six batches of 1,024 attempts per circuit and backend over two runs. Rust finished sooner in all 24 paired batches with preparation included.</p>
+  </div>
+  <p>Rust preparation covers input loading, detector and sampler setup, compilation, and exact query preparation. Magna preparation times <code>compile_circuit</code> with physical sampling. Sampling is production time per attempted draw. Process startup and one warmup draw per runner are outside both timers. Each timing column takes the median across batches. Total time adds preparation and sampling within each batch before taking the median. Speedup divides the Magna total median by the Rust total median.</p>
+  <div class="table-wrap result-table" tabindex="0" role="region" aria-label="Matched cultivation timings">
+    <table>
+      <caption>Matched timing on the PR #1346 builds</caption>
+      <thead><tr><th scope="col">Circuit</th><th scope="col">Rust prep (ms)</th><th scope="col">Magna prep (ms)</th><th scope="col">Rust sampling (µs/attempt)</th><th scope="col">Magna sampling (µs/attempt)</th><th scope="col">Rust full scoring</th><th scope="col">Rust total (ms)</th><th scope="col">Magna total (ms)</th><th scope="col">Total speedup</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Color d3</th><td>6.40</td><td>45.86</td><td>0.86</td><td>4.51</td><td>1.17%</td><td>7.22</td><td>50.49</td><td>6.99×</td></tr>
+        <tr><th scope="row">Color d5</th><td>19.14</td><td>25.30</td><td>4.27</td><td>8.27</td><td>1.50%</td><td>23.45</td><td>33.76</td><td>1.44×</td></tr>
+        <tr><th scope="row">RP2 d3-T</th><td>4.22</td><td>8.16</td><td>1.84</td><td>4.75</td><td>2.83%</td><td>6.13</td><td>12.97</td><td>2.12×</td></tr>
+        <tr><th scope="row">RP2 d5-T</th><td>18.37</td><td>23.92</td><td>5.24</td><td>6.77</td><td>2.73%</td><td>23.52</td><td>30.86</td><td>1.31×</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>The full-scoring percentage counts attempts entering the exact full-T scoring path across all six Rust batches. That path can skip the target query at exact zero acceptance. Original Magna is pinned to <code>56847478c840395735146ef1e1ccdc3d8aedc10f</code>.</p>
+  <p class="content-links">
+    <a href="https://github.com/nzy1997/rust-qec/pull/1346">PR #1346 measurements and replay command</a>
+    <a href="https://github.com/nzy1997/rust-qec/blob/master/benchmarks/magna_reproduction/README.md#matched-rmagna-and-magna-timing">B04 timing protocol</a>
+  </p>
+  <h3>Historical comparison — sealed v1</h3>
+  <p>The sealed v1 table reports median sampling microseconds per attempt on the earlier builds, with preparation and process startup outside the timer. The runs used one thread on macOS ARM64, <code>p = 0.001</code>, and three 1,024-attempt batches per circuit and backend. PPVM used 128 attempts per batch for RP2 d5-T and a coefficient threshold of <code>1e-10</code>.</p>
+  <div class="table-wrap result-table" tabindex="0" role="region" aria-label="Historical cultivation timings">
+    <table>
+      <caption>Sealed v1 matched-peer sampling time (µs/attempt)</caption>
+      <thead><tr><th scope="col">Circuit</th><th scope="col">rmagna</th><th scope="col">Magna</th><th scope="col">Clifft 0.11</th><th scope="col">SymFT</th><th scope="col">PPVM</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Color d3</th><td>107.23</td><td>4.74</td><td>0.332</td><td>0.261</td><td>17.00</td></tr>
+        <tr><th scope="row">Color d5</th><td>231.31</td><td>9.21</td><td>21.51</td><td>5.53</td><td>496.40</td></tr>
+        <tr><th scope="row">RP2 d3-T</th><td>148.26</td><td>7.06</td><td>3.89</td><td>2.52</td><td>84.82</td></tr>
+        <tr><th scope="row">RP2 d5-T</th><td>333.13</td><td>7.48</td><td>7,770.61</td><td>2,111.63</td><td>149,936.68</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>In v1, rmagna and Magna integrated masses, while Clifft, SymFT, and PPVM sampled Born outcomes. Comparing time to the same statistical precision requires estimator variances.</p>
+  <p><a href="https://github.com/nzy1997/rust-qec/releases/tag/magna-paper-2610.22315-v1">Sealed v1 evidence and checksums</a></p>
+</section>
+
 <section class="task-section" aria-labelledby="near-clifford-results-title">
   <div class="section-heading">
     <h2 id="near-clifford-results-title">Near-Clifford postselected counts</h2>
