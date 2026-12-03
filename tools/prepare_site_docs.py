@@ -64,6 +64,7 @@ def prepare(repo_root: Path) -> None:
         ('rstim/doc/decoder-dataset.md', 'decoder-dataset.md'),
         ('rstim/doc/rsmp-v1.md', 'rsmp-v1.md'),
         ('rstim/doc/qasm2.md', 'qasm2.md'),
+        ('qec-code/doc/distance_benchmark.md', 'css-distance-benchmark.md'),
     ):
         shutil.copyfile(repo_root / source, destination / filename)
 

@@ -113,7 +113,7 @@ class NoTargetLadderSuiteTest(unittest.TestCase):
         self.assertIn("--no-target-ladder-smoke", body)
         self.assertIn("$(QEC_CODE_RANDOM_WINDOW_NO_TARGET_LADDER_SMOKE_CASES)", body)
         self.assertIn("$(QEC_CODE_RANDOM_WINDOW_NO_TARGET_LADDER_SMOKE_DIR)", body)
-        self.assertIn("cargo build --release -p qec-code", body)
+        self.assertIn("cargo build --locked --release -p qec-code", body)
         self.assertIn("--build-profile release", body)
 
     def test_no_target_ladder_smoke_outputs_and_rows_are_release_no_target(self) -> None:

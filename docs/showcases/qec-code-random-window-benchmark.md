@@ -4,6 +4,9 @@ Run the local `qec-code` random-window upper-bound benchmark evidence pipeline
 and compare its summary rows against imported codeDistancePYPI paper baselines
 when those external spreadsheets are available.
 
+The 12-case comparison with `tropidist` and HiGHS uses the same random-window
+runner. [CSS distance benchmark](https://github.com/nzy1997/rust-qec/blob/master/qec-code/doc/distance_benchmark.md)
+
 ## What This Shows
 
 This showcase documents the benchmark evidence path for
@@ -13,9 +16,8 @@ best local upper bound and elapsed-time distribution, and then joins the local
 summary to canonical paper-baseline rows when there is a defensible
 codeDistancePYPI match.
 
-Local runs execute only the local `random-window-upper-bound` command. They do
-not run QDistEvol, QDistRndMW, m4ri, Gurobi, SAT, or any other external paper
-algorithm.
+The smoke and full Make targets run the local `random-window-upper-bound`
+command. The full target imports published baseline results from spreadsheets.
 
 The known-target smoke/full targets pass `--target-weight`, so their elapsed
 times answer the reproduction question: how quickly the run finds a known bound.

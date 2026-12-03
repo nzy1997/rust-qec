@@ -3,6 +3,9 @@
 This note covers the user-facing CSS distance commands in `qec-code`. Run the
 commands from the repository root.
 
+See the [CSS code distance benchmark](distance_benchmark.md) for measured
+upper bounds, exact results, and timings on 12 codes.
+
 Use `random-window-upper-bound` when you need a fast randomized CSS distance
 upper-bound search with the current windowed sampler. It is useful for checking
 known CSS instances, reproducing issue-225 ladder evidence, or comparing a new
