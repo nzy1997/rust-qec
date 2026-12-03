@@ -37,6 +37,7 @@ on:
       - "tools/test_install_script.py"
       - "docs/support-compatibility.md"
       - "docs/maintainer-reference.md"
+      - "qec-code/doc/distance_benchmark.md"
       - "rstim/doc/**"
       - "site/**"
       - "web/shot-viewer/**"

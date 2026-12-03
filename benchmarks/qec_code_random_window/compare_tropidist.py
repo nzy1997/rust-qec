@@ -79,6 +79,19 @@ def check_pauli(witness, checks, logicals, n, weight):
     )
 
 
+def verify_tropidist_witnesses(results, qubit_maps, checks, logicals, n):
+    # An X-basis memory detects Z errors, and vice versa.
+    for basis, side in (("X", "z"), ("Z", "x")):
+        for record, _ in results[basis]:
+            columns = record["witness"]
+            if columns is None:
+                continue
+            witness = {"x": [0] * n, "z": [0] * n, "weight": len(columns)}
+            for col in columns:
+                witness[side][qubit_maps[basis][col]] = 1
+            check_pauli(witness, checks, logicals, n, record["upper_bound"])
+
+
 def measure(command, cwd, log, env):
     start = time.perf_counter()
     proc = subprocess.run(command, cwd=cwd, env=env, capture_output=True, text=True,
@@ -92,6 +105,15 @@ def measure(command, cwd, log, env):
     return proc, elapsed
 
 
+def require_solver_success(proc, log_path):
+    if proc.returncode:
+        detail = proc.stderr.strip() or proc.stdout.strip() or "No solver output."
+        raise SystemExit(
+            f"Solver failed (exit {proc.returncode}): {detail}\n"
+            f"See {log_path} for the full command and output."
+        )
+
+
 def measure_tropidist(bench, upstream, case_dir, log, env):
     results = {"X": [], "Z": []}
     for trial in range(4):  # First pass warms the native kernel cache and filesystem.
@@ -103,7 +125,7 @@ def measure_tropidist(bench, upstream, case_dir, log, env):
                 "--variant", "full", "--threads", "1", "--time-limit", str(TIME_LIMIT),
                 "--config", "dp=2", "--out", dest,
             ], upstream, log, env)
-            proc.check_returncode()
+            require_solver_success(proc, log.name)
             record = json.loads(dest.read_text())
             if record["status"] not in ("exact", "bounds", "timeout"):
                 raise RuntimeError(f"{dest}: unexpected tropidist status {record['status']}")
@@ -117,7 +139,7 @@ def measure_tropidist(bench, upstream, case_dir, log, env):
                 assert verified["ok"] and verified["weight"] == record["upper_bound"]
             runs.append((record, elapsed))
 
-    return summarize_tropidist(results)
+    return results
 
 
 def summarize_tropidist(results):
@@ -175,10 +197,17 @@ def main():
                 perms = bb6_depth7.translations(paper)
                 if paper == "bb288":
                     perms = [perms[0], perms[11]]  # The paper uses generators (0,1) and (1,0).
+            qubit_maps = {}
             for basis in ("X", "Z"):
                 bench.export_code_instance(basis, hx, hz, n, basis, perms, {"k": k}, root=case_dir)
+                problem = stabcode.css_distance_problem(hx, hz, n, basis)
+                qubit_map = [columns[0][1] for columns in problem.col_meta]
+                qubit_maps[basis] = qubit_map
+                (case_dir / basis / "qubit-map.json").write_text(json.dumps(qubit_map) + "\n")
+            tropidist_runs = measure_tropidist(bench, upstream, case_dir, log, env)
+            verify_tropidist_witnesses(tropidist_runs, qubit_maps, (hx, hz), logicals, n)
             summary = {"case": case, "n": n, "k": k, "paper_instance": paper}
-            summary.update(measure_tropidist(bench, upstream, case_dir, log, env))
+            summary.update(summarize_tropidist(tropidist_runs))
             dx, dz = summary["tropidist_dx"], summary["tropidist_dz"]
             exact = min(dx, dz) if dx is not None and dz is not None else None
 
@@ -201,7 +230,7 @@ def main():
             if proc.returncode and "reached its time limit without a feasible incumbent" in proc.stderr:
                 summary.update(highs_status="timeout_no_incumbent", highs_bound_type="", highs_weight=None)
             else:
-                proc.check_returncode()
+                require_solver_success(proc, log.name)
                 high = json.loads(proc.stdout)
                 check_pauli(high["witness"], (hx, hz), logicals, n, high["distance"])
                 if exact is not None:

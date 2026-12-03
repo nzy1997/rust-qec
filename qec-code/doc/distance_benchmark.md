@@ -54,7 +54,8 @@ instances.
 
 ### Reproduce
 
-Run from the repository root with Python 3.12, Rust, CMake, and a C/C++ toolchain.
+Run from the repository root with Python 3.12, Rust, CMake, Clang/libclang, and a
+C/C++ toolchain.
 Use a fresh checkout and output directory for each run.
 
 ```sh
@@ -70,3 +71,7 @@ benchmarks/out/tropidist-venv/bin/python -m benchmarks.qec_code_random_window.co
 The output directory contains `comparison.csv`, per-seed `random-window.jsonl`,
 exact-solver commands and process timing in `runs.jsonl`, and the check
 matrices and `tropidist` certificates for each case.
+Each `X/` or `Z/` directory contains `qubit-map.json`, indexed by the reduced
+column numbers in the certificates. Its values are zero-based qubit indices in
+the original check matrices. The runner uses this map to verify each returned
+`tropidist` witness against those matrices.
