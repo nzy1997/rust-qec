@@ -47,6 +47,11 @@ rstim circuit dem --in css-memory.stim --out css-model.dem</code></pre>
 logical_class: XLike
 witness: x=[1, 1, 0, 1, 0, 0, 0] z=[0, 0, 0, 0, 0, 0, 0] weight=3</code></pre>
 <p>This exact result rules out lower weights. Larger custom exact searches require an optional ILP backend; see <a href="../qec-code-cli/#help-qec-code-code-css-distance-exact">exact-search inputs and solver options</a>.</p>
+<p><a href="#distance-benchmark">Compare exact and upper-bound methods on 12 codes</a>.</p>
+</section>
+<section id="distance-benchmark" class="task-section prose" aria-labelledby="distance-benchmark-title">
+<h2 id="distance-benchmark-title">CSS code distance benchmark</h2>
+{{ load_data(path="generated/css-distance-benchmark.md", format="plain") | replace(from="# CSS code distance benchmark", to="") | markdown | safe }}
 </section>
 
 {% endblock main %}
