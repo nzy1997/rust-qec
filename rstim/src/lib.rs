@@ -21,6 +21,7 @@ pub mod dem;
 pub mod dem_provenance;
 pub mod error_analyzer;
 pub mod herald_conditioned_decode;
+pub mod dual_rail_cavity;
 pub mod showcase;
 #[cfg(feature = "shot-viewer")]
 pub mod shot_viewer;

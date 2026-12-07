@@ -292,17 +292,17 @@ impl CompiledHeraldDecoder {
             .enumerate()
             .filter_map(|(index, &bit)| bit.then_some(DemTarget::Detector(index)))
             .collect();
-        let mut best = None;
-        for (effects, &log_probability) in posterior.as_ref().unwrap_or(&self.background) {
-            let detector_count =
-                effects.partition_point(|effect| matches!(effect, DemTarget::Detector(_)));
-            if effects[..detector_count] == syndrome
-                && best.is_none_or(|(_, best_probability)| log_probability > best_probability)
-            {
-                best = Some((&effects[detector_count..], log_probability));
-            }
-        }
-        let (effects, _) = best.ok_or(HeraldDecodeError::ImpossibleSyndrome)?;
+        let candidates = posterior
+            .as_ref()
+            .unwrap_or(&self.background)
+            .iter()
+            .filter_map(|(effects, &log_probability)| {
+                let detector_count =
+                    effects.partition_point(|effect| matches!(effect, DemTarget::Detector(_)));
+                (effects[..detector_count] == syndrome)
+                    .then_some((&effects[detector_count..], log_probability))
+            });
+        let effects = most_likely(candidates).ok_or(HeraldDecodeError::ImpossibleSyndrome)?;
         let mut prediction = vec![false; self.num_observables];
         for effect in effects {
             let DemTarget::Observable(index) = *effect else {
@@ -312,6 +312,19 @@ impl CompiledHeraldDecoder {
         }
         Ok(prediction)
     }
+}
+
+// Callers enumerate logical signatures in sorted order so ties are deterministic.
+pub(crate) fn most_likely<K, W: PartialOrd>(candidates: impl Iterator<Item = (K, W)>) -> Option<K> {
+    candidates
+        .reduce(|best, candidate| {
+            if candidate.1 > best.1 {
+                candidate
+            } else {
+                best
+            }
+        })
+        .map(|(logical, _)| logical)
 }
 
 fn invalid_circuit(message: impl Into<String>) -> HeraldDecodeError {
