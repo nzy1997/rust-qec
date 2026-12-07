@@ -1046,50 +1046,13 @@ impl ErrorAnalyzer {
                     self.emit_noise_channel(components);
                 }
             }
-            "HERALDED_ERASE" => {
-                let p = args.first().copied().unwrap_or(0.0);
-                for q in qubits(targets).into_iter().rev() {
-                    self.num_measurements -= 1;
-                    if p > 0.0 {
-                        let p4 = p / 4.0;
-                        let mut components = Vec::new();
-                        if !self.x_sens[q].is_empty() {
-                            components.push((p4, self.x_sens[q].targets.clone()));
-                        }
-                        let mut y_sens = self.x_sens[q].clone();
-                        y_sens.xor_other(&self.z_sens[q]);
-                        if !y_sens.is_empty() {
-                            components.push((p4, y_sens.targets));
-                        }
-                        if !self.z_sens[q].is_empty() {
-                            components.push((p4, self.z_sens[q].targets.clone()));
-                        }
-                        self.emit_noise_channel(components);
-                    }
-                }
-            }
-            "HERALDED_PAULI_CHANNEL_1" => {
-                let px = args.get(1).copied().unwrap_or(0.0);
-                let py = args.get(2).copied().unwrap_or(0.0);
-                let pz = args.get(3).copied().unwrap_or(0.0);
-                for q in qubits(targets).into_iter().rev() {
-                    self.num_measurements -= 1;
-                    let mut components = Vec::new();
-                    if px > 0.0 && !self.x_sens[q].is_empty() {
-                        components.push((px, self.x_sens[q].targets.clone()));
-                    }
-                    if py > 0.0 {
-                        let mut y_sens = self.x_sens[q].clone();
-                        y_sens.xor_other(&self.z_sens[q]);
-                        if !y_sens.is_empty() {
-                            components.push((py, y_sens.targets));
-                        }
-                    }
-                    if pz > 0.0 && !self.z_sens[q].is_empty() {
-                        components.push((pz, self.z_sens[q].targets.clone()));
-                    }
-                    self.emit_noise_channel(components);
-                }
+            "HERALDED_ERASE" | "HERALDED_PAULI_CHANNEL_1" => {
+                let probabilities = if name == "HERALDED_ERASE" {
+                    [args.first().copied().unwrap_or(0.0) / 4.0; 4]
+                } else {
+                    std::array::from_fn(|i| args.get(i).copied().unwrap_or(0.0))
+                };
+                self.undo_heralded_channel(name, probabilities, targets)?;
             }
             "I_ERROR" | "II_ERROR" => {}
 
@@ -1627,6 +1590,50 @@ impl ErrorAnalyzer {
                 self.errors.push((prob, stored_ids[k].clone()));
             }
         }
+    }
+
+    fn undo_heralded_channel(
+        &mut self,
+        name: &str,
+        probabilities: [f64; 4],
+        targets: &[StimTarget],
+    ) -> Result<(), String> {
+        let [p_i, p_x, p_y, p_z] = probabilities;
+        let branch_count = probabilities.iter().filter(|&&p| p > 0.0).count();
+        for q in qubits(targets).into_iter().rev() {
+            self.num_measurements -= 1;
+            let herald = std::mem::take(&mut self.measurement_sens[self.num_measurements]);
+            // Keep accepting data-only heralded errors when approximation is disabled.
+            if !herald.is_empty() && branch_count > 1 && !self.options.approximate_disjoint_errors {
+                return Err(format!(
+                    "{name} requires approximate_disjoint_errors when the herald is used"
+                ));
+            }
+            // Every Pauli branch, including I, flips the herald. Group branches by their full
+            // symptoms before the DEM's optional graph decomposition.
+            let mut components = Vec::new();
+            for (probability, flip_x, flip_z) in [
+                (p_i, false, false),
+                (p_x, true, false),
+                (p_y, true, true),
+                (p_z, false, true),
+            ] {
+                if probability <= 0.0 {
+                    continue;
+                }
+                let mut symptoms = if flip_x {
+                    Self::xor_sorted_targets(&herald.targets, &self.x_sens[q].targets)
+                } else {
+                    herald.targets.clone()
+                };
+                if flip_z {
+                    symptoms = Self::xor_sorted_targets(&symptoms, &self.z_sens[q].targets);
+                }
+                components.push((probability, symptoms));
+            }
+            self.emit_noise_channel(components);
+        }
+        Ok(())
     }
 
     fn emit_measurement_noise(&mut self, probability: f64) {
