@@ -674,51 +674,52 @@ impl ErrorAnalyzer {
                 }
             }
 
+            // Paired gates execute sequentially in target order.
             "CX" | "CNOT" | "ZCX" => {
-                for (c, t) in qubit_pairs(targets) {
+                for (c, t) in qubit_pairs(targets).into_iter().rev() {
                     self.undo_cx(c, t);
                 }
             }
             "CY" | "ZCY" => {
-                for (c, t) in qubit_pairs(targets) {
+                for (c, t) in qubit_pairs(targets).into_iter().rev() {
                     self.undo_s(t);
                     self.undo_cx(c, t);
                     self.undo_s(t);
                 }
             }
             "CZ" | "ZCZ" => {
-                for (a, b) in qubit_pairs(targets) {
+                for (a, b) in qubit_pairs(targets).into_iter().rev() {
                     self.undo_cz(a, b);
                 }
             }
             "XCX" => {
-                for (a, b) in qubit_pairs(targets) {
+                for (a, b) in qubit_pairs(targets).into_iter().rev() {
                     self.undo_h(a);
                     self.undo_cx(a, b);
                     self.undo_h(a);
                 }
             }
             "XCY" => {
-                for (a, b) in qubit_pairs(targets) {
+                for (a, b) in qubit_pairs(targets).into_iter().rev() {
                     self.undo_sqrt_x(b);
                     self.undo_cx(b, a);
                     self.undo_sqrt_x(b);
                 }
             }
             "XCZ" => {
-                for (a, b) in qubit_pairs(targets) {
+                for (a, b) in qubit_pairs(targets).into_iter().rev() {
                     self.undo_cx(b, a);
                 }
             }
             "YCX" => {
-                for (a, b) in qubit_pairs(targets) {
+                for (a, b) in qubit_pairs(targets).into_iter().rev() {
                     self.undo_sqrt_x(a);
                     self.undo_cx(a, b);
                     self.undo_sqrt_x(a);
                 }
             }
             "YCY" => {
-                for (a, b) in qubit_pairs(targets) {
+                for (a, b) in qubit_pairs(targets).into_iter().rev() {
                     self.undo_sqrt_x(a);
                     self.undo_sqrt_x(b);
                     self.undo_cz(a, b);
@@ -727,20 +728,20 @@ impl ErrorAnalyzer {
                 }
             }
             "YCZ" => {
-                for (a, b) in qubit_pairs(targets) {
+                for (a, b) in qubit_pairs(targets).into_iter().rev() {
                     self.undo_s(a);
                     self.undo_cx(b, a);
                     self.undo_s(a);
                 }
             }
             "SWAP" => {
-                for (a, b) in qubit_pairs(targets) {
+                for (a, b) in qubit_pairs(targets).into_iter().rev() {
                     self.x_sens.swap(a, b);
                     self.z_sens.swap(a, b);
                 }
             }
             "ISWAP" | "ISWAP_DAG" => {
-                for (a, b) in qubit_pairs(targets) {
+                for (a, b) in qubit_pairs(targets).into_iter().rev() {
                     self.undo_s(a);
                     self.undo_s(b);
                     self.undo_cz(a, b);
@@ -749,19 +750,19 @@ impl ErrorAnalyzer {
                 }
             }
             "CXSWAP" => {
-                for (a, b) in qubit_pairs(targets) {
-                    self.undo_cx(b, a);
+                for (a, b) in qubit_pairs(targets).into_iter().rev() {
                     self.undo_cx(a, b);
+                    self.undo_cx(b, a);
                 }
             }
             "SWAPCX" => {
-                for (a, b) in qubit_pairs(targets) {
-                    self.undo_cx(a, b);
+                for (a, b) in qubit_pairs(targets).into_iter().rev() {
                     self.undo_cx(b, a);
+                    self.undo_cx(a, b);
                 }
             }
             "CZSWAP" => {
-                for (a, b) in qubit_pairs(targets) {
+                for (a, b) in qubit_pairs(targets).into_iter().rev() {
                     self.undo_cz(a, b);
                     self.x_sens.swap(a, b);
                     self.z_sens.swap(a, b);
@@ -1063,10 +1064,11 @@ impl ErrorAnalyzer {
                 self.undo_spp(targets)?;
             }
             "MXX" => {
-                for (a, b) in qubit_pairs_inv(targets) {
+                for (a, b) in qubit_pairs_inv(targets).into_iter().rev() {
                     self.undo_h(a);
                     self.undo_h(b);
                     self.undo_cx(a, b);
+                    self.ensure_z_collapse_is_deterministic(b)?;
                     self.undo_mz(b);
                     self.undo_cx(a, b);
                     self.undo_h(b);
@@ -1074,10 +1076,11 @@ impl ErrorAnalyzer {
                 }
             }
             "MYY" => {
-                for (a, b) in qubit_pairs_inv(targets) {
+                for (a, b) in qubit_pairs_inv(targets).into_iter().rev() {
                     self.undo_sqrt_x(a);
                     self.undo_sqrt_x(b);
                     self.undo_cx(a, b);
+                    self.ensure_z_collapse_is_deterministic(b)?;
                     self.undo_mz(b);
                     self.undo_cx(a, b);
                     self.undo_sqrt_x(b);
@@ -1085,8 +1088,9 @@ impl ErrorAnalyzer {
                 }
             }
             "MZZ" => {
-                for (a, b) in qubit_pairs_inv(targets) {
+                for (a, b) in qubit_pairs_inv(targets).into_iter().rev() {
                     self.undo_cx(a, b);
+                    self.ensure_z_collapse_is_deterministic(b)?;
                     self.undo_mz(b);
                     self.undo_cx(a, b);
                 }
@@ -1335,7 +1339,7 @@ impl ErrorAnalyzer {
         self.z_sens[q].xor_other(&m_sens);
     }
 
-    fn xor_sorted_targets(a: &[DemTarget], b: &[DemTarget]) -> Vec<DemTarget> {
+    pub(crate) fn xor_sorted_targets(a: &[DemTarget], b: &[DemTarget]) -> Vec<DemTarget> {
         Self::xor_sorted_targets_with_capacity(a, b, a.len().saturating_add(b.len()))
     }
 
@@ -1844,6 +1848,7 @@ impl ErrorAnalyzer {
                 self.undo_cx(q, anchor);
             }
 
+            self.ensure_z_collapse_is_deterministic(anchor)?;
             self.undo_mz(anchor);
 
             for &q in non_anchor.iter().rev() {
