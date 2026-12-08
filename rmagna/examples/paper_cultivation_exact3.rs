@@ -161,7 +161,7 @@ fn run(input: &Path, jobs: usize) -> Result<Value, Box<dyn Error>> {
 
     let mut alternatives: BTreeMap<Detector, BTreeMap<Score, Vec<Fault>>> = BTreeMap::new();
     let p = BigRational::new(1.into(), 1000.into());
-    let mut channel_counts = HashMap::new();
+    let mut category_indices = HashMap::new();
     for (category_index, category) in categories.iter().enumerate() {
         let site = category.internal_site;
         let count = category.channels.len();
@@ -180,7 +180,7 @@ fn run(input: &Path, jobs: usize) -> Result<Value, Box<dyn Error>> {
                 "expected independent equal-probability alternatives at each category".into(),
             );
         }
-        channel_counts.insert(site, count);
+        category_indices.insert(site, category_index);
         for alternative in 0..count {
             let detector = closure.signatures[category_index][alternative]
                 .words()
@@ -285,17 +285,40 @@ fn run(input: &Path, jobs: usize) -> Result<Value, Box<dyn Error>> {
         }
     });
     let mut multiplier: Coefficients = std::array::from_fn(|_| BigRational::zero());
+    let mut fixed_site_hit_mass = BigRational::zero();
     let mut positive_faults = Vec::new();
     for (pattern, score) in patterns {
         let (accepted, error) = &positive[&score];
-        let denominator = pattern
-            .iter()
-            .map(|(site, _)| channel_counts[site])
-            .product::<usize>();
-        let channel_mass = BigRational::new(1.into(), denominator.into());
+        let [(head, alternative), (middle, _), (tail, _)] = pattern
+            .map(|(site, alternative)| (&closure.signatures[category_indices[&site]], alternative));
+        let tail_candidates = middle.len() * tail.len();
+        let channel_mass = BigRational::new(1.into(), (head.len() * tail_candidates).into());
         for (total, coefficient) in multiplier.iter_mut().zip(error.coefficients()) {
             *total += coefficient * &channel_mass;
         }
+
+        // The historical Rust proposal closes only the final two sites in circuit order.
+        let prefix = head[alternative].words();
+        let passing = middle
+            .iter()
+            .flat_map(|left| tail.iter().map(move |right| (left, right)))
+            .filter(|(left, right)| {
+                left.words()
+                    .iter()
+                    .zip(right.words())
+                    .zip(prefix)
+                    .all(|((&a, &b), &expected)| a ^ b == expected)
+            })
+            .count();
+        if passing == 0 {
+            return Err("an accepted three-fault pattern fails fixed-site closure".into());
+        }
+        let closing_boost = BigRational::new(
+            (passing + 19 * tail_candidates).into(),
+            (20 * passing).into(),
+        );
+        fixed_site_hit_mass += channel_mass * closing_boost;
+
         positive_faults.push(json!({
             "faults":pattern,
             "accepted":accepted.coefficients().each_ref().map(ToString::to_string),
@@ -314,6 +337,10 @@ fn run(input: &Path, jobs: usize) -> Result<Value, Box<dyn Error>> {
         .to_f64()
         .ok_or("joint error is outside binary64")?;
     let decimal = real + radical * 2_f64.sqrt();
+    let sites = categories.len() as u64;
+    let occupied_triples = sites * (sites - 1) * (sites - 2) / 6;
+    let fixed_site_hit_probability =
+        fixed_site_hit_mass / BigRational::from_integer(occupied_triples.into());
     Ok(json!({
         "status":"complete",
         "noise_categories":categories.len(),
@@ -324,6 +351,7 @@ fn run(input: &Path, jobs: usize) -> Result<Value, Box<dyn Error>> {
         "positive_configurations":positive_faults.len(),
         "joint_error_multiplier":multiplier.each_ref().map(ToString::to_string),
         "joint_error_factor":"p^3 * (1-p)^2402",
+        "fixed_site_positive_probability_given_three_faults":fixed_site_hit_probability.to_string(),
         "joint_error":decimal,
         "sampling_se":0,
         "wall_seconds":start.elapsed().as_secs_f64(),
