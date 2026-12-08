@@ -75,34 +75,40 @@ The [per-seed moments](paper/rp2-d5-higher-rates-strata.csv) retain the draw
 counts and the sums of `Y` and `Y²`. Here `Y` is the full-T joint error mass
 multiplied by the physical-to-proposal probability ratio conditional on the
 occupied count `K`. The same conditional samples apply at both physical rates
-because changing `p` changes only the occupancy law. For each `k`, pool the
-sums and draw counts, then multiply the mean and standard error of `Y` by the
-binomial probability of `K=k` out of 2,405 sites. The sealed Rust estimate of
-`A` is independent of these draws. The primary results use fresh seeds disjoint
-across strata. Their subtotal combines observed strata with the exact terms
-for counts 0 through 3. The prior runs in the CSV provide a sensitivity
-comparison. Their initial four- and five-fault batches shared seed IDs.
+because changing `p` changes only the occupancy law. Within each occupied
+count, combine only independent extension batches and multiply the mean and
+standard error of `Y` by the binomial probability of that count out of 2,405
+sites. The sealed Rust estimate of `A` is independent of these draws.
 
-The fresh campaign completed 8,912,896 conditional draws in 93 batches and
-found 506 positive scores. Public Magna agreed exactly on every positive.
+The pilot informed the extension allocation. The main estimate and standard
+error use extension draws exclusively, conditional on that allocation. For
+count four, which was absent from the original extension, three independent
+confirmation batches of 131,072 draws each supply the extension data
+(seeds `2026122040` through `2026122042`). The CSV also retains the pilot and
+earlier results for comparison.
+
+The extension completed 6,946,816 draws across 69 batches with 415 positive
+draws. The pilot contributed a separate 2,359,296 draws and 137 positives.
+Public Magna agreed exactly on the positive scores.
 
 | Physical rate | Measured joint subtotal | Conditional subtotal | Author v1 conditional error | Difference in combined SE | 95% upper bound on unresolved joint mass |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 0.0015 | (1.727 ± 0.253) × 10⁻¹⁰ | (5.927 ± 0.870) × 10⁻⁹ | (4.906 ± 0.647) × 10⁻⁹ | +0.94 | 8.51 × 10⁻¹⁰ |
-| 0.002 | (1.732 ± 0.315) × 10⁻¹⁰ | (1.927 ± 0.351) × 10⁻⁸ | (2.506 ± 0.427) × 10⁻⁸ | −1.05 | 7.00 × 10⁻⁹ |
+| 0.0015 | (2.393 ± 0.537) × 10⁻¹⁰ | (8.211 ± 1.842) × 10⁻⁹ | (4.906 ± 0.647) × 10⁻⁹ | +1.69 | 2.77 × 10⁻⁹ |
+| 0.002 | (2.381 ± 0.564) × 10⁻¹⁰ | (2.649 ± 0.628) × 10⁻⁸ | (2.506 ± 0.427) × 10⁻⁸ | +0.19 | 1.47 × 10⁻⁸ |
 
 The table uses one standard error. Differences to the deposited estimates
-combine the reported uncertainties in quadrature and are descriptive. The
-five-fault contribution dominates the sampling variance and has an
-error-contribution effective sample size of 7.72 despite 392 positives. The
-subtotals include strata with observed errors plus the exact low-count terms.
-For zero-hit strata, the bound uses only independent extension draws, since
-the pilot informed the extension allocation. The family contains all 23
-screened counts from 4 through 26. For a zero-hit stratum, the one-sided
+combine standard errors in quadrature and are descriptive. The four- and
+five-fault strata have error-contribution effective sample sizes of 3.95
+and 6.35, despite 46 and 311 positive draws, respectively. The subtotals
+combine the measured strata with the exact terms for counts zero through
+three. The plug-in standard errors use the strata with positive draws. The
+separate bound covers the zero-hit counts 9 and 11 through 26 plus the
+full physical mass above count 26. The family contains all 23 screened
+counts from 4 through 26. For a zero-hit stratum, the one-sided
 binomial upper bound on its hit frequency at risk `0.05/23` is multiplied by
-the maximum conditional weight and the physical binomial mass. The total
-also includes the full physical mass above count 26. These bounds remain too
-wide to certify the all-strata figures at the reported standard errors.
+the maximum conditional weight and the physical binomial mass. These bounds
+remain too wide to certify the all-strata figures at the reported standard
+errors.
 
 ## Reproduction
 
@@ -135,13 +141,43 @@ PY
 Appending a newline to a copy of `physical.magna` must cause the Rust example
 to exit nonzero before enumeration because the circuit digest changed.
 
+### Reproduce the fixed-count samples
+
+Use the pinned public Magna checkout from the exact command above. The driver
+generates the detector catalog and scores every sampled passing configuration
+with Rust. This example reruns a positive extension batch and checks its
+reported hit count and moments against the CSV. The original sampling used
+CPython 3.14.7.
+
+```sh
+cargo build --locked --release -p rmagna --example paper_cultivation_rp2_replay
+mkdir -p drafts/rp2-replay
+scorer=target/release/examples/paper_cultivation_rp2_replay
+driver=benchmarks/magna_reproduction/rp2_d5_stratum.py
+receipts=benchmarks/magna_reproduction/paper/rp2-d5-higher-rates-strata.csv
+python3 "$driver" "$scorer" "$upstream/examples/rp2-d5" 10 2026121100 131072 \
+  --check-receipt "$receipts" > drafts/rp2-replay/2026121100.json
+```
+
+For independent score verification, build Magna's native C++17 extension in
+the pinned checkout using the same Python interpreter. Then rerun the
+sampling command with `--verify-magna`. The JSON retains the draw index,
+prescribed faults, and both exact masses for each positive.
+
+```sh
+python3 "$upstream/scripts/build_native_core.py"
+python3 "$driver" "$scorer" "$upstream/examples/rp2-d5" 10 2026121100 131072 \
+  --verify-magna --check-receipt "$receipts" > drafts/rp2-replay/2026121100.json
+```
+
+Use the corresponding count, seed, and draw budget from the CSV to rerun
+other pilot or extension rows. Each seed can run in parallel and writes an
+independent receipt. The `prior` rows document the earlier experiment.
+
 ### Recompute the reported subtotals and bounds
 
 The CSV supports the reweighting calculation below. The sealed release
 contains the original physical acceptance batches and the author's summaries.
-The experimental sampler, replay drivers, and per-fault records reside in
-local experiment artifacts. The checkout provides their per-seed moments for
-reweighting and the exact three-fault enumerator.
 
 ```sh
 python3 - <<'PY'
@@ -150,10 +186,10 @@ from math import comb, expm1, fsum, hypot, log, sqrt
 
 path = 'benchmarks/magna_reproduction/paper/rp2-d5-higher-rates-strata.csv'
 with open(path, newline='') as stream:
-    rows = [r for r in csv.DictReader(stream) if r['campaign'] != 'prior']
-assert len(rows) == 93
-assert sum(int(r['draws']) for r in rows) == 8912896
-assert sum(int(r['positive']) for r in rows) == 506
+    rows = [r for r in csv.DictReader(stream) if r['campaign'] == 'extension']
+assert len(rows) == 69
+assert sum(int(r['draws']) for r in rows) == 6946816
+assert sum(int(r['positive']) for r in rows) == 415
 
 sites = 2405
 for p, acceptance, acceptance_se in (
@@ -180,12 +216,10 @@ for p, acceptance, acceptance_se in (
             joint += mass * scores/n
             variance += mass**2 * (squares - scores*scores/n)/(n*(n-1))
         else:
-            n_extension = sum(int(r['draws']) for r in layer
-                              if r['campaign'] == 'extension')
             eligible = sites - k + 2
             # Sum of squared channel-signature multiplicities in units of 1/15.
             z = min(1, 26183137 / (eligible*(eligible-1)*15**2))
-            upper += mass * z/(0.95 + 0.05*z) * (-expm1(log(0.05/23)/n_extension))
+            upper += mass * z/(0.95 + 0.05*z) * (-expm1(log(0.05/23)/n))
     conditional = joint/acceptance
     conditional_se = hypot(sqrt(variance), conditional*acceptance_se)/acceptance
     print(p, joint, sqrt(variance), conditional, conditional_se, upper)
