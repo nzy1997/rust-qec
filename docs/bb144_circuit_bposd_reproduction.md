@@ -100,6 +100,9 @@ implementation. Independent shards may run in parallel.
 cat drafts/bb144-reference-0/CODE_144_12_12/result
 ```
 
+A single-process Rust run can use `--num-trials 50000` with one explicit seed.
+The result table uses the 50 seeds listed above.
+
 ### Reproduce the native-model audit and paired diagnostic
 
 Use the same Rust binary and prepared reference model. The audit compares
