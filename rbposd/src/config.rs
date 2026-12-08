@@ -89,6 +89,14 @@ impl OsdVariant {
             Self::LdpcCombinationSweep => "ldpc_osd_cs",
         }
     }
+
+    /// Resolve the historical positive-order fallback for an OSD0 configuration.
+    pub fn effective_for_order(self, order: usize) -> Self {
+        match self {
+            Self::Osd0 if order > 0 => Self::LegacyCombinationSweep,
+            other => other,
+        }
+    }
 }
 
 impl Default for DecoderConfig {

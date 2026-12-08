@@ -51,12 +51,32 @@ def positions_to_mask(positions):
     return sum(1 << int(i) for i in positions)
 
 
+def audit_decoder_matrices(rust, upstream_decoder, matrix, axis):
+    checks = rust['num_checks']
+    decoder = upstream_decoder.tocsr(copy=True)
+    decoder.sum_duplicates()
+    decoder.eliminate_zeros()
+    decoder.sort_indices()
+    prefix = matrix[:checks, :].tocsr()
+    if decoder.shape != (checks, rust['num_bits']) or (decoder != prefix).nnz:
+        raise ValueError(f'{axis}: upstream decoder matrix differs from the augmented detector rows')
+
+    expected = [[] for _ in range(checks)]
+    for column, support in enumerate(rust['augmented_columns']):
+        for row in support:
+            if row < checks:
+                expected[row].append(column)
+    if rust['sparse_rows'] != expected or rust['first_logical_row'] != checks:
+        raise ValueError(f'{axis}: Rust decoder matrix differs from the augmented detector rows')
+
+
 def audit_model(rust, upstream, axis):
     checks = rust['num_checks']
     matrix = upstream[f'H{axis}'].tocsc()
     matrix.sort_indices()
     if checks != 1008 or matrix.shape != (checks + 12, rust['num_bits']):
         raise ValueError(f'{axis}: unexpected BB144 model dimensions')
+    audit_decoder_matrices(rust, upstream[f'Hdec{axis}'], matrix, axis)
     column_indices = np.split(matrix.indices, matrix.indptr[1:-1])
     left, rust_zero = group_columns(rust['augmented_columns'], rust['channel_probs'], checks)
     right, upstream_zero = group_columns(column_indices, upstream[f'prob{axis}'], checks)
@@ -134,6 +154,17 @@ def check_point(data):
         raise ValueError('expected the BB144 fixed reproduction point')
 
 
+def check_shard(shard, audited):
+    check_point(shard)
+    if (shard['max_bp_iterations'], shard.get('osd_method'), shard['osd_order']) != (
+        10000, 'ldpc_osd_cs', 7
+    ):
+        raise ValueError('expected 10000 BP iterations and LDPC OSD-CS order 7 in the Rust export')
+    for axis in ('x', 'z'):
+        if shard[f'{axis}_model'] != audited[f'{axis}_model']:
+            raise ValueError(f'{axis.upper()}: Rust replay model differs from the audited model')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('upstream_model', type=Path, help='local decoder_setup.py pickle')
@@ -148,9 +179,7 @@ def main():
                   for axis in ('X', 'Z')}
     for path in args.rust_shards:
         shard = json.loads(path.read_bytes())
-        check_point(shard)
-        if (shard['max_bp_iterations'], shard['osd_order']) != (10000, 7):
-            raise ValueError('expected the fixed benchmark BP and OSD budgets')
+        check_shard(shard, rust)
         replay(shard, upstream, transforms)
 
 

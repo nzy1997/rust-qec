@@ -110,6 +110,16 @@ fn osd_method_aliases_map_to_explicit_planners() {
         OsdVariant::LdpcCombinationSweep
     );
 
+    assert_eq!(OsdVariant::Osd0.effective_for_order(0), OsdVariant::Osd0);
+    assert_eq!(
+        OsdVariant::Osd0.effective_for_order(7),
+        OsdVariant::LegacyCombinationSweep
+    );
+    assert_eq!(
+        OsdVariant::LdpcCombinationSweep.effective_for_order(7),
+        OsdVariant::LdpcCombinationSweep
+    );
+
     assert_eq!(OsdVariant::Osd0.planner_name(), "osd0");
     assert_eq!(
         OsdVariant::LegacyCombinationSweep.planner_name(),

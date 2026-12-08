@@ -105,17 +105,23 @@ The result table uses the 50 seeds listed above.
 
 ### Reproduce the native-model audit and paired diagnostic
 
-Use the same Rust binary and prepared reference model. The audit compares
-all active augmented columns after aligning the logical coordinates, then
-runs the upstream decoder on each Rust-exported syndrome. The output gives
-9, 2, 1 and 0 common failures for the four shards, with zero disagreements.
+Use the prepared reference model and build the audit binary from the current
+checkout. The fixed trials above use the archived binary. The replay export
+with the current binary also reports the effective Rust OSD method. The audit
+checks each native decoder matrix against the detector rows of its augmented
+matrix, checks the shard models and requires LDPC OSD-CS order 7 before
+decoding. The four shards give 9, 2, 1 and 0 common failures, with zero
+disagreements.
 
 ```bash
-options=(bb-circuit-bposd-memory --code-id bb144 --physical-error-rate 0.003
+CARGO_TARGET_DIR="$PWD/drafts/bb144-audit-target" cargo +1.93.1 build --locked --release \
+  -p rsinter --features rbposd-runner --bin rsinter
+replay_binary="$PWD/drafts/bb144-audit-target/release/rsinter"
+bb_args=(bb-circuit-bposd-memory --code-id bb144 --physical-error-rate 0.003
          --num-cycles 12 --max-bp-iterations 10000 --osd-order 7 --osd-method osd_cs)
-"$rust_binary" "${options[@]}" --json-model-audit > drafts/bb144-rust-model.json
+"$replay_binary" "${bb_args[@]}" --json-model-audit > drafts/bb144-rust-model.json
 for shard in 0 1 2 3; do
-  "$rust_binary" "${options[@]}" --num-trials 1000 --seed "$((2026128000 + shard))" \
+  "$replay_binary" "${bb_args[@]}" --num-trials 1000 --seed "$((2026128000 + shard))" \
     --json-compare-case > "drafts/bb144-rust-shard-$shard.json"
 done
 "$python" -m benchmarks.bb_circuit_bposd_compare.audit_fixed_bb144_reference \
