@@ -72,10 +72,13 @@ def audit_decoder_matrices(rust, upstream_decoder, matrix, axis):
 
 def audit_model(rust, upstream, axis):
     checks = rust['num_checks']
-    matrix = upstream[f'H{axis}'].tocsc()
-    matrix.sort_indices()
+    matrix = upstream[f'H{axis}'].tocsc(copy=True)
     if checks != 1008 or matrix.shape != (checks + 12, rust['num_bits']):
         raise ValueError(f'{axis}: unexpected BB144 model dimensions')
+    matrix.sum_duplicates()
+    matrix.eliminate_zeros()
+    if np.any(matrix.data != 1):
+        raise ValueError(f'{axis}: augmented matrix must be binary')
     audit_decoder_matrices(rust, upstream[f'Hdec{axis}'], matrix, axis)
     column_indices = np.split(matrix.indices, matrix.indptr[1:-1])
     left, rust_zero = group_columns(rust['augmented_columns'], rust['channel_probs'], checks)
