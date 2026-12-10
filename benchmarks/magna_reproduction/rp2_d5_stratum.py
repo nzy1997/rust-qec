@@ -78,7 +78,8 @@ class MovableClosure:
                                 for site in excluded)
             mass = first_mass * second_mass - diagonal
             if left == right:
-                assert mass % 2 == 0
+                if mass % 2 != 0:
+                    raise ValueError(f'expected even self-pair mass, got {mass}')
                 mass //= 2
             if mass:
                 total += mass
@@ -93,7 +94,8 @@ class MovableClosure:
 
     def positive_likelihood(self, faults):
         """Physical/proposal ratio conditional on K, for a passing pattern."""
-        assert self.parity(faults) == 0
+        if self.parity(faults) != 0:
+            raise ValueError('positive_likelihood requires a detector-closing fault pattern')
         count = len(faults)
         denominator = math.comb(len(self.signatures) - count + 2, 2) * CHANNEL_UNITS**2
         mixture = Fraction(0)
@@ -215,11 +217,28 @@ def check_receipt(path, result):
     with path.open(newline='') as stream:
         matches = [row for row in csv.DictReader(stream)
                    if all(int(row[key]) == result[key] for key in identity)]
-    if len(matches) != 1 or int(matches[0]['positive']) != result['positive']:
-        raise ValueError('the benchmark receipt is missing, ambiguous, or has a different hit count')
+    if not matches:
+        raise ValueError(
+            f'no benchmark receipt row matched faults={result["faults"]}, '
+            f'seed={result["seed"]}, draws={result["draws"]}'
+        )
+    if len(matches) > 1:
+        raise ValueError(
+            f'multiple ({len(matches)}) benchmark receipt rows matched '
+            f'faults={result["faults"]}, seed={result["seed"]}, draws={result["draws"]}'
+        )
+    expected_positive = int(matches[0]['positive'])
+    if expected_positive != result['positive']:
+        raise ValueError(
+            f'the benchmark receipt positive hit count differs: '
+            f'expected {expected_positive}, got {result["positive"]}'
+        )
     for key in ('weighted_sum', 'weighted_sum_squares', 'largest_weighted_score'):
-        if not math.isclose(result[key], float(matches[0][key]), rel_tol=1e-12):
-            raise ValueError(f'the benchmark receipt has a different {key}')
+        expected_value = float(matches[0][key])
+        if not math.isclose(result[key], expected_value, rel_tol=1e-12):
+            raise ValueError(
+                f'the benchmark receipt {key} differs: expected {expected_value}, got {result[key]}'
+            )
 
 
 def main():
