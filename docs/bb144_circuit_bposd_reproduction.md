@@ -155,7 +155,7 @@ attempt ran for 495s without producing a result, and a release-profile attempt
 ran for 403s without producing a result. I therefore recorded the stricter
 default-parameter smoke point below with the same `p`, cycle count, BP
 iteration limit, and OSD order, but with `num_trials = 5`. This historical
-command uses the CLI’s default OSD selection. The fixed comparison passes
+command uses the CLI's default OSD selection. The fixed comparison passes
 `--osd-method osd_cs` explicitly.
 
 ```bash

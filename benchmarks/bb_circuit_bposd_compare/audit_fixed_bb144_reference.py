@@ -6,9 +6,6 @@ import json
 from pathlib import Path
 import pickle
 
-from ldpc import bposd_decoder
-import numpy as np
-
 
 def group_columns(columns, probabilities, checks):
     grouped = defaultdict(list)
@@ -71,12 +68,15 @@ def audit_decoder_matrices(rust, upstream_decoder, matrix, axis):
 
 
 def audit_model(rust, upstream, axis):
+    import numpy as np
+
     checks = rust['num_checks']
     matrix = upstream[f'H{axis}'].tocsc(copy=True)
     if checks != 1008 or matrix.shape != (checks + 12, rust['num_bits']):
         raise ValueError(f'{axis}: unexpected BB144 model dimensions')
     matrix.sum_duplicates()
     matrix.eliminate_zeros()
+    matrix.sort_indices()
     if np.any(matrix.data != 1):
         raise ValueError(f'{axis}: augmented matrix must be binary')
     audit_decoder_matrices(rust, upstream[f'Hdec{axis}'], matrix, axis)
@@ -116,6 +116,8 @@ def audit_model(rust, upstream, axis):
 
 
 def upstream_succeeds(trial, axis, model, decoder, transform):
+    import numpy as np
+
     checks, pivots = transform
     syndrome = np.asarray(trial[f'{axis.lower()}_syndrome'], dtype=np.uint8)
     logical = trial[f'{axis.lower()}_logical']
@@ -128,13 +130,20 @@ def upstream_succeeds(trial, axis, model, decoder, transform):
     return positions_to_mask(corrected[checks:checks + 12].nonzero()[0]) == map_label(vector, pivots)
 
 
-def replay(data, upstream, transforms):
-    decoders = {
+def build_upstream_decoders(upstream):
+    from ldpc import bposd_decoder
+
+    return {
         axis: bposd_decoder(upstream[f'Hdec{axis}'], channel_probs=upstream[f'prob{axis}'],
                             max_iter=10000, bp_method='ms', ms_scaling_factor=0,
                             osd_method='osd_cs', osd_order=7)
         for axis in ('Z', 'X')
     }
+
+
+def replay(data, upstream, transforms, decoders=None):
+    if decoders is None:
+        decoders = build_upstream_decoders(upstream)
     outcomes = Counter()
     for trial in data['trials']:
         rust_success = (trial['z_logical_prediction'] == trial['z_logical']
@@ -180,10 +189,11 @@ def main():
     check_point(rust)
     transforms = {axis: audit_model(rust[f'{axis.lower()}_model'], upstream, axis)
                   for axis in ('X', 'Z')}
+    decoders = build_upstream_decoders(upstream) if args.rust_shards else None
     for path in args.rust_shards:
         shard = json.loads(path.read_bytes())
         check_shard(shard, rust)
-        replay(shard, upstream, transforms)
+        replay(shard, upstream, transforms, decoders=decoders)
 
 
 if __name__ == '__main__':

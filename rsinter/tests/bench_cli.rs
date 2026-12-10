@@ -557,6 +557,37 @@ fn rsinter_json_compare_case_accepts_ldpc_osd_method_and_exports_trial_predictio
 
 #[test]
 #[cfg(feature = "rbposd-runner")]
+fn rsinter_json_compare_case_reports_legacy_combination_sweep_for_default_positive_order() {
+    let output = Command::new(env!("CARGO_BIN_EXE_rsinter"))
+        .args([
+            "bb-circuit-bposd-memory",
+            "--code-id",
+            "bb72",
+            "--physical-error-rate",
+            "0.000000000001",
+            "--num-cycles",
+            "1",
+            "--num-trials",
+            "1",
+            "--seed",
+            "12345",
+            "--max-bp-iterations",
+            "10",
+            "--osd-order",
+            "7",
+            "--json-compare-case",
+        ])
+        .output()
+        .unwrap();
+
+    assert!(output.status.success(), "{output:?}");
+    let json: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(json["osd_method"], "legacy_combination_sweep");
+    assert_eq!(json["osd_order"], 7);
+}
+
+#[test]
+#[cfg(feature = "rbposd-runner")]
 fn rsinter_bb_circuit_bposd_memory_rejects_negative_physical_error_rate() {
     let output = Command::new(env!("CARGO_BIN_EXE_rsinter"))
         .args([
