@@ -4190,6 +4190,8 @@ TQD campaigns remain separate roadmap work.
 See the [RP2 d5-T rare-event investigation](rp2-d5-rare-events.md) for the
 3,692 versus 4 comparison, the reproducible exact three-fault result, and
 the proposed protocol for future rare-event benchmarks.
+The [higher-rate follow-up](rp2-d5-higher-rates.md) quantifies how often
+the archived Rust proposal misses the exact three-fault contribution.
 
 ```sh
 cargo build --locked --release -p rmagna --example paper_cultivation_run
