@@ -1,5 +1,9 @@
 # BB Circuit rbposd vs ldpc/bposd Smoke Comparison
 
+The [fixed BB144 reproduction](../../docs/bb144_circuit_bposd_reproduction.md)
+records 50,000 independent trials per implementation at the pinned Bravyi
+default point.
+
 Run the smoke comparison from the repository root with:
 
 ```bash

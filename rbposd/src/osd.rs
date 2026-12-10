@@ -90,10 +90,7 @@ pub(crate) fn decode_osd0_with_workspace(
 }
 
 pub(crate) fn effective_osd_variant(config: DecoderConfig) -> OsdVariant {
-    match config.osd_variant {
-        OsdVariant::Osd0 if config.osd_order > 0 => OsdVariant::LegacyCombinationSweep,
-        other => other,
-    }
+    config.osd_variant.effective_for_order(config.osd_order)
 }
 
 pub(crate) fn decode_osd_with_workspace(
