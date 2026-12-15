@@ -167,7 +167,7 @@ class ReleaseGateCheckerTest(unittest.TestCase):
             result.protection_sources,
             (
                 checker.ProtectionSource(
-                    22323622, "reviewed-snapshot", "2026-09-05T06:54:31.714Z"
+                    22323622, "reviewed-snapshot", "2026-10-14T06:58:08.339Z"
                 ),
             ),
         )
@@ -175,7 +175,7 @@ class ReleaseGateCheckerTest(unittest.TestCase):
         self.assertEqual(status, 0, stderr)
         self.assertIn(
             "tag protection ruleset: id=22323622 bypass_audit=reviewed-snapshot "
-            "updated_at=2026-09-05T06:54:31.714Z",
+            "updated_at=2026-10-14T06:58:08.339Z",
             stdout,
         )
 
@@ -193,7 +193,7 @@ class ReleaseGateCheckerTest(unittest.TestCase):
         snapshot = checker.load_snapshot(FIXTURES / "hidden_bypass.json")
         wrong_id = dataclasses.replace(self.reviewed_ruleset, ruleset_id=22323623)
         wrong_time = dataclasses.replace(
-            self.reviewed_ruleset, updated_at="2026-09-05T06:54:31.715Z"
+            self.reviewed_ruleset, updated_at="2026-10-14T06:58:08.340Z"
         )
 
         id_result = checker.evaluate_snapshot(
