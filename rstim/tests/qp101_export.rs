@@ -501,6 +501,7 @@ fn export_qp101_with_sample_trace_adds_noise_measurement_and_detector_annotation
                 flipped: true,
             },
         ],
+        ..SampleTrace::default()
     };
 
     let doc = export_qp101_with_sample_trace(&circuit, &trace).unwrap();
@@ -609,6 +610,7 @@ fn export_qp101_with_sample_trace_rejects_duplicate_loss_visible_components() {
             },
         ],
         detector_events: vec![],
+        ..SampleTrace::default()
     };
 
     let err = export_qp101_with_sample_trace(&circuit, &trace).unwrap_err();
@@ -657,6 +659,7 @@ fn export_qp101_with_sample_trace_rejects_duplicate_loss_visible_values() {
             },
         ],
         detector_events: vec![],
+        ..SampleTrace::default()
     };
 
     let err = export_qp101_with_sample_trace(&circuit, &trace).unwrap_err();
@@ -679,6 +682,7 @@ fn export_qp101_with_sample_trace_rejects_missing_noise_branch_label() {
         }],
         measurement_events: vec![],
         detector_events: vec![],
+        ..SampleTrace::default()
     };
 
     let err = export_qp101_with_sample_trace(&circuit, &trace).unwrap_err();
@@ -704,6 +708,7 @@ fn export_qp101_with_sample_trace_rejects_missing_loss_visible_components() {
             component: MeasurementComponent::Value,
         }],
         detector_events: vec![],
+        ..SampleTrace::default()
     };
     let err = export_qp101_with_sample_trace(&circuit, &missing_loss_flag).unwrap_err();
     assert!(err.contains("missing loss_flag"));
@@ -722,6 +727,7 @@ fn export_qp101_with_sample_trace_rejects_missing_loss_visible_components() {
             component: MeasurementComponent::LossFlag,
         }],
         detector_events: vec![],
+        ..SampleTrace::default()
     };
     let err = export_qp101_with_sample_trace(&circuit, &missing_value).unwrap_err();
     assert!(err.contains("missing value"));
@@ -733,6 +739,7 @@ fn export_qp101_with_sample_trace_accepts_supported_measurement_instruction_fami
         noise_events: vec![],
         measurement_events: vec![],
         detector_events: vec![],
+        ..SampleTrace::default()
     };
 
     for (gate, circuit_text) in [
@@ -900,6 +907,7 @@ fn export_qp101_with_sample_trace_formats_non_loss_measurement_bits_and_componen
             },
         ],
         detector_events: vec![],
+        ..SampleTrace::default()
     };
 
     let doc = export_qp101_with_sample_trace(&circuit, &trace).unwrap();

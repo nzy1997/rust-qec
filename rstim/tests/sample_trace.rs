@@ -35,6 +35,7 @@ fn sample_trace_holds_noise_measurement_and_detector_events() {
             detector_index: 0,
             flipped: true,
         }],
+        ..SampleTrace::default()
     };
 
     assert_eq!(trace.noise_events[0].branch_label.as_deref(), Some("Y"));
@@ -340,5 +341,50 @@ fn traced_execution_covers_all_depolarize1_trace_branches() {
     assert_eq!(
         seen,
         BTreeSet::from(["X".to_string(), "Y".to_string(), "Z".to_string()])
+    );
+}
+
+#[test]
+fn traced_atom_loss_records_erasure_span_skipped_gates_and_backtrack_window() {
+    let instrs =
+        parse_lines("R 0 1\nLOSS(1) 0\nH 0\nCX 0 1\nMRL 0\nH 0\nM 0 1\n").unwrap();
+    let mut ex = Executor::from_instrs(instrs).unwrap();
+    let mut rng = StdRng::seed_from_u64(3);
+
+    let (_out, trace) = ex.run_with_trace(&mut rng).unwrap();
+
+    assert_eq!(trace.platform.as_deref(), Some("neutral_atom"));
+    assert_eq!(trace.erasure_spans.len(), 1);
+    let span = &trace.erasure_spans[0];
+    assert_eq!(span.id, "es0");
+    assert_eq!(span.qubit, 0);
+    assert_eq!(span.defect_kind, "atom_loss");
+    assert_eq!(span.start_op_path, vec![1]);
+    assert_eq!(span.end_op_path.as_deref(), Some(&[4][..]));
+    assert_eq!(span.resolution.as_deref(), Some("reset_0"));
+
+    assert_eq!(trace.gate_effects.len(), 2);
+    assert_eq!(trace.gate_effects[0].instr_name, "H");
+    assert_eq!(trace.gate_effects[0].op_path, vec![2]);
+    assert_eq!(trace.gate_effects[0].caused_by_qubits, vec![0]);
+    assert_eq!(trace.gate_effects[0].span_id.as_deref(), Some("es0"));
+
+    assert_eq!(trace.gate_effects[1].instr_name, "CX");
+    assert_eq!(trace.gate_effects[1].op_path, vec![3]);
+    assert_eq!(trace.gate_effects[1].target_qubits, vec![0, 1]);
+    assert_eq!(trace.gate_effects[1].caused_by_qubits, vec![0]);
+    assert_eq!(trace.gate_effects[1].span_id.as_deref(), Some("es0"));
+
+    assert_eq!(trace.herald_events.len(), 1);
+    assert_eq!(trace.herald_events[0].op_path, vec![4]);
+    assert!(trace.herald_events[0].public_flag);
+
+    assert_eq!(trace.backtrack_windows.len(), 1);
+    assert_eq!(trace.backtrack_windows[0].qubit, 0);
+    assert_eq!(trace.backtrack_windows[0].window_start_op_path, vec![0]);
+    assert_eq!(trace.backtrack_windows[0].herald_op_path, vec![4]);
+    assert_eq!(
+        trace.backtrack_windows[0].causal_span_id.as_deref(),
+        Some("es0")
     );
 }

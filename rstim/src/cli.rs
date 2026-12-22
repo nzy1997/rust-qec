@@ -273,11 +273,13 @@ pub enum Commands {
         #[arg(long)]
         seed: Option<u64>,
     },
-    /// Render a circuit as SVG through QP101
+    /// Render a circuit or QP101 JSON document as SVG
     #[command(name = "render_svg")]
     RenderSvg {
         #[arg(long = "in")]
         r#in: Option<String>,
+        #[arg(long = "in_format", default_value = "auto")]
+        in_format: String,
         #[arg(long)]
         out: Option<String>,
         #[arg(long = "highlight_dem_error")]
@@ -286,6 +288,8 @@ pub enum Commands {
         sample_shot: bool,
         #[arg(long)]
         seed: Option<u64>,
+        #[arg(long, default_value = "private")]
+        visibility: String,
     },
     /// Open the interactive local-file shot viewer on loopback
     #[cfg(feature = "shot-viewer")]
@@ -919,20 +923,38 @@ fn run_command(command: Option<Commands>) -> Result<(), String> {
         }
         Some(Commands::RenderSvg {
             r#in,
+            in_format,
             out,
             highlight_dem_error,
             sample_shot,
             seed,
+            visibility,
         }) => {
             let text = read_input(r#in.as_deref())?;
-            let svg = run_render_svg_to_string(
-                &text,
-                Qp101BuildOptions {
-                    highlight_dem_error,
-                    sample_shot,
-                    seed,
-                },
-            )?;
+            let vis = parse_svg_visibility(&visibility)?;
+            let fmt = parse_render_svg_input_format(&in_format, r#in.as_deref(), &text)?;
+            let svg = match fmt {
+                RenderSvgInputFormat::Stim => run_render_svg_to_string(
+                    &text,
+                    Qp101BuildOptions {
+                        highlight_dem_error,
+                        sample_shot,
+                        seed,
+                    },
+                    vis,
+                )?,
+                RenderSvgInputFormat::Qp101 => {
+                    if sample_shot || seed.is_some() || highlight_dem_error.is_some() {
+                        return Err(
+                            "--sample_shot, --seed, and --highlight_dem_error are only supported for Stim circuit inputs"
+                                .to_string(),
+                        );
+                    }
+                    let doc: crate::qp101::Qp101Document = serde_json::from_str(&text)
+                        .map_err(|e| format!("invalid QP101 JSON: {e}"))?;
+                    crate::qp101_svg::render_svg_with_visibility(&doc, vis)?
+                }
+            };
             let mut w = open_output(out.as_deref())?;
             w.write_all(svg.as_bytes())
                 .map_err(|e| format!("write error: {e}"))
@@ -2784,10 +2806,53 @@ fn build_plain_qp101_document(
     crate::qp101::export_qp101(instrs)
 }
 
-fn run_render_svg_to_string(text: &str, options: Qp101BuildOptions) -> Result<String, String> {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum RenderSvgInputFormat {
+    Stim,
+    Qp101,
+}
+
+fn parse_render_svg_input_format(
+    in_format: &str,
+    in_path: Option<&str>,
+    text: &str,
+) -> Result<RenderSvgInputFormat, String> {
+    match in_format.trim().to_ascii_lowercase().as_str() {
+        "stim" => Ok(RenderSvgInputFormat::Stim),
+        "qp101" | "json" => Ok(RenderSvgInputFormat::Qp101),
+        "auto" => {
+            let looks_like_json = in_path.is_some_and(|p| p.ends_with(".json"))
+                || text.trim_start().starts_with('{');
+            Ok(if looks_like_json {
+                RenderSvgInputFormat::Qp101
+            } else {
+                RenderSvgInputFormat::Stim
+            })
+        }
+        other => Err(format!(
+            "unknown --in_format {other:?}; expected auto, stim, or qp101"
+        )),
+    }
+}
+
+fn parse_svg_visibility(value: &str) -> Result<crate::qp101_svg::SvgVisibility, String> {
+    match value.trim().to_ascii_lowercase().as_str() {
+        "private" => Ok(crate::qp101_svg::SvgVisibility::Private),
+        "public" => Ok(crate::qp101_svg::SvgVisibility::Public),
+        other => Err(format!(
+            "unknown --visibility {other:?}; expected private or public"
+        )),
+    }
+}
+
+fn run_render_svg_to_string(
+    text: &str,
+    options: Qp101BuildOptions,
+    visibility: crate::qp101_svg::SvgVisibility,
+) -> Result<String, String> {
     let instrs = parse_lines(text)?;
     let doc = build_qp101_document(&instrs, options)?;
-    crate::qp101_svg::render_svg(&doc)
+    crate::qp101_svg::render_svg_with_visibility(&doc, visibility)
 }
 
 pub fn run_sample_dem(
