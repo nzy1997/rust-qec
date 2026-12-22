@@ -10,11 +10,13 @@ use crate::executor::{ExecOutput, Executor, InteractiveExecutionConfig};
 use crate::ir::{StimInstr, StimTarget, circuit_to_string};
 use crate::parser::parse_lines;
 use crate::qp101::{
-    Qp101Annotation, Qp101AnnotationStyle, Qp101Operation, export_qp101,
-    export_qp101_with_sample_trace,
+    Qp101Annotation, Qp101AnnotationStyle, Qp101Document, Qp101Operation, export_qp101,
+    export_qp101_with_sample_trace, parse_delayed_erasure_extension,
 };
-use crate::qp101_svg::render_svg_interactive;
-use crate::sample_trace::{MeasurementComponent, SampleTrace};
+use crate::qp101_svg::{
+    SvgVisibility, render_svg_interactive_with_visibility, render_svg_with_visibility,
+};
+use crate::sample_trace::{BacktrackWindow, ErasureSpan, MeasurementComponent, SampleTrace};
 
 const SITE_ID_VERSION: &str = "ns1";
 const EVENT_ID_VERSION: &str = "ne1";
@@ -693,6 +695,48 @@ pub struct Provenance {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Qp101TraceView {
+    pub format_version: String,
+    pub visibility: String,
+    pub svg: String,
+    pub num_qubits: usize,
+    pub platform: Option<String>,
+    pub model_label: Option<String>,
+    pub spans: Vec<ErasureSpan>,
+    pub backtrack_windows: Vec<BacktrackWindow>,
+    pub source_sha256: String,
+}
+
+pub fn render_qp101_trace_view(
+    json_text: &str,
+    visibility: SvgVisibility,
+) -> Result<Qp101TraceView, String> {
+    let doc: Qp101Document =
+        serde_json::from_str(json_text).map_err(|err| format!("invalid QP101 JSON: {err}"))?;
+    let svg = render_svg_with_visibility(&doc, visibility)?;
+    let delayed = parse_delayed_erasure_extension(&doc);
+    let digest: [u8; 32] = Sha256::digest(json_text.as_bytes()).into();
+    let source_sha256 = hex_bytes(&digest);
+    Ok(Qp101TraceView {
+        format_version: "rstim-qp101-view-v1".to_string(),
+        visibility: match visibility {
+            SvgVisibility::Private => "private".to_string(),
+            SvgVisibility::Public => "public".to_string(),
+        },
+        svg,
+        num_qubits: doc.num_qubits,
+        platform: delayed.as_ref().and_then(|d| d.platform.clone()),
+        model_label: delayed.as_ref().and_then(|d| d.model_label.clone()),
+        spans: delayed.as_ref().map(|d| d.spans.clone()).unwrap_or_default(),
+        backtrack_windows: delayed
+            .as_ref()
+            .map(|d| d.backtrack_windows.clone())
+            .unwrap_or_default(),
+        source_sha256,
+    })
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ViewSnapshot {
     pub format_version: String,
     pub revision: u64,
@@ -834,6 +878,13 @@ impl EditableShot {
     }
 
     pub fn view_snapshot(&self) -> Result<ViewSnapshot, String> {
+        self.view_snapshot_with_visibility(SvgVisibility::Private)
+    }
+
+    pub fn view_snapshot_with_visibility(
+        &self,
+        visibility: SvgVisibility,
+    ) -> Result<ViewSnapshot, String> {
         let (mut document, render_warning) = match export_qp101_with_sample_trace(
             &self.session.instructions,
             &self.current_run.trace,
@@ -855,7 +906,8 @@ impl EditableShot {
             &mut document.operations,
             &self.current_run.output.observable_events,
         )?;
-        let svg = render_svg_interactive(&document, self.session.circuit_digest)?;
+        let svg =
+            render_svg_interactive_with_visibility(&document, self.session.circuit_digest, visibility)?;
         let shot = self.summary();
         let mut warnings = self
             .session
