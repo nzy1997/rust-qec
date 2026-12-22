@@ -1,4 +1,9 @@
-import initWasm, { ShotSession } from "../../site/static/interactive/pkg/rstim_shot_web.js";
+import initWasm, {
+  DualRailSession,
+  ShotSession,
+  presetDualRailCircuit,
+  renderQp101Trace,
+} from "../../site/static/interactive/pkg/rstim_shot_web.js";
 import { jsPDF } from "jspdf";
 import { svg2pdf } from "svg2pdf.js";
 
@@ -12,14 +17,28 @@ async function start() {
   root.insertAdjacentHTML("beforeend", shellMarkup(root.dataset.mode));
   const ui = collectUi();
   const mode = root.dataset.mode;
-  await initWasm({ module_or_path: new URL(root.dataset.wasmUrl, window.location.href) });
+  if (typeof window !== "undefined" && typeof window.__RSTIM_WASM_BASE64__ === "string") {
+    const binary = atob(window.__RSTIM_WASM_BASE64__);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+    await initWasm({ module_or_path: bytes });
+  } else {
+    await initWasm({ module_or_path: new URL(root.dataset.wasmUrl, window.location.href) });
+  }
 
   const state = {
     mode,
     session: null,
     snapshot: null,
+    dualRailSession: null,
+    dualRailSnapshot: null,
+    stimSource: null,
+    qp101Source: null,
+    qp101View: null,
+    visibility: "private",
     sourceName: mode === "fixed" ? "fixed-circuit.stim" : null,
     selectedEventId: null,
+    selectedSpanId: null,
     transform: { x: 28, y: 28, scale: 1 },
     drag: null,
     ui,
@@ -28,10 +47,26 @@ async function start() {
   bindControls(state);
   ui.loading.hidden = true;
 
+  if (typeof window !== "undefined") {
+    window.__RSTIM_LAB__ = {
+      openDualRailPreset: () =>
+        openDualRail(state, presetDualRailCircuit(), "dual-rail-3q-lab.stim", { seedDefaultFault: true }),
+      openTraceJson: (jsonText, name) => openQp101Trace(state, jsonText, name || "trace.qp101.json"),
+      openStim: (stimText, name) => openDualRail(state, stimText, name || "circuit.stim"),
+    };
+  }
+
+  const queryPreset = new URLSearchParams(window.location.search).get("preset");
   if (mode === "fixed") {
     const response = await fetch(root.dataset.circuitUrl, { cache: "no-cache" });
     if (!response.ok) throw new Error(`Could not load the fixed circuit (${response.status}).`);
-    await openCircuit(state, await response.text(), state.sourceName);
+    await openInput(state, await response.text(), state.sourceName);
+  } else if (root.dataset.initialUrl) {
+    const response = await fetch(root.dataset.initialUrl, { cache: "no-cache" });
+    if (!response.ok) throw new Error(`Could not load the initial file (${response.status}).`);
+    await openInput(state, await response.text(), root.dataset.initialName || "circuit.stim");
+  } else if (root.dataset.initialPreset === "dual-rail" || queryPreset === "dual-rail") {
+    await openDualRail(state, presetDualRailCircuit(), "dual-rail-3q-lab.stim", { seedDefaultFault: true });
   } else {
     showEmpty(state);
   }
@@ -44,10 +79,13 @@ function shellMarkup(mode) {
     ${mode === "local" ? `<div id="shot-empty" class="shot-empty" hidden>
       <div class="shot-drop-target" id="shot-drop-target">
         <span class="shot-drop-icon" aria-hidden="true">.stim</span>
-        <h2>Choose a Stim circuit</h2>
-        <p>The file is parsed and executed in this browser. It is never uploaded.</p>
-        <label class="shot-button shot-button-primary" for="shot-file">Open .stim file</label>
-        <input id="shot-file" type="file" accept=".stim,.txt,text/plain" hidden>
+        <h2>Choose a Stim circuit or QP101 trace</h2>
+        <p>Open a <code>.stim</code> circuit for interactive Neutral-Atom / Dual-Rail SWS editing, or a <code>.qp101.json</code> trace for Private/Public inspection. Files stay in this browser.</p>
+        <div class="shot-drop-actions">
+          <label class="shot-button shot-button-primary" for="shot-file">Open .stim / .qp101.json</label>
+          <button class="shot-button" id="shot-launch-dual-rail" type="button">Launch Gu Dual-Rail Lab</button>
+        </div>
+        <input id="shot-file" type="file" accept=".stim,.json,.txt,text/plain,application/json" hidden>
       </div>
     </div>` : ""}
     <div id="shot-workspace" class="shot-workspace" hidden>
@@ -74,6 +112,32 @@ function shellMarkup(mode) {
       </div>
       <section class="shot-view-panel" aria-label="Display filters">
         <strong>View</strong>
+        <span class="shot-visibility-group" role="group" aria-label="Erasure visibility perspective">
+          <button class="shot-vis-button is-active" id="shot-visibility-private" type="button" aria-pressed="true">Private truth</button>
+          <button class="shot-vis-button" id="shot-visibility-public" type="button" aria-pressed="false">Public decoder</button>
+        </span>
+        <span class="shot-model-group" id="shot-model-group" role="group" aria-label="Hardware erasure model" hidden>
+          <button class="shot-vis-button is-active" id="shot-model-stim" type="button" aria-pressed="true">Neutral-Atom / Stim</button>
+          <button class="shot-vis-button" id="shot-model-dual-rail" type="button" aria-pressed="false">Gu Dual-Rail</button>
+        </span>
+        <span class="shot-dr-controls" id="shot-dr-controls" hidden>
+          <label>Check
+            <select id="shot-dr-policy">
+              <option value="round">round</option>
+              <option value="twice">twice</option>
+              <option value="gate">gate</option>
+              <option value="readout">readout</option>
+            </select>
+          </label>
+          <label>Delay
+            <select id="shot-dr-delay">
+              <option value="0">0t</option>
+              <option value="1">1t</option>
+              <option value="2">2t</option>
+            </select>
+          </label>
+          <label title="When checked, direct measurement misses vacuum and yields a silent random bit (0[vac]/1[vac]) instead of INVALID"><input id="shot-dr-ro-fn" type="checkbox"> Readout FN</label>
+        </span>
         <label><input id="shot-filter-errors" type="checkbox" checked> Noise sites</label>
         <label><input id="shot-filter-measurements" type="checkbox" checked> Measurements</label>
         <label><input id="shot-filter-detectors" type="checkbox" checked> Detectors</label>
@@ -125,6 +189,17 @@ function collectUi() {
     canvas: find("shot-canvas"),
     popover: find("shot-popover"),
     detail: find("shot-detail"),
+    visibilityPrivate: find("shot-visibility-private"),
+    visibilityPublic: find("shot-visibility-public"),
+    launchDualRail: find("shot-launch-dual-rail"),
+    modelGroup: find("shot-model-group"),
+    modelStim: find("shot-model-stim"),
+    modelDualRail: find("shot-model-dual-rail"),
+    drControls: find("shot-dr-controls"),
+    drPolicy: find("shot-dr-policy"),
+    drDelay: find("shot-dr-delay"),
+    drPartner: find("shot-dr-partner"),
+    drRoFn: find("shot-dr-ro-fn"),
     filters: {
       noise: find("shot-filter-errors"),
       measurements: find("shot-filter-measurements"),
@@ -136,10 +211,22 @@ function collectUi() {
 
 function bindControls(state) {
   const { ui } = state;
-  ui.sample.addEventListener("click", () => mutate(state, () => state.session.sample(...randomSeed())));
-  ui.clear.addEventListener("click", () => mutate(state, () => state.session.clear(...randomSeed())));
-  ui.undo.addEventListener("click", () => mutate(state, () => state.session.undo()));
-  ui.redo.addEventListener("click", () => mutate(state, () => state.session.redo()));
+  ui.sample.addEventListener("click", () => {
+    if (state.dualRailSession) mutateDualRail(state, () => state.dualRailSession.sample(...randomSeed()));
+    else mutate(state, () => state.session.sample(...randomSeed()));
+  });
+  ui.clear.addEventListener("click", () => {
+    if (state.dualRailSession) mutateDualRail(state, () => state.dualRailSession.clear(...randomSeed()));
+    else mutate(state, () => state.session.clear(...randomSeed()));
+  });
+  ui.undo.addEventListener("click", () => {
+    if (state.dualRailSession) mutateDualRail(state, () => state.dualRailSession.undo());
+    else mutate(state, () => state.session.undo());
+  });
+  ui.redo.addEventListener("click", () => {
+    if (state.dualRailSession) mutateDualRail(state, () => state.dualRailSession.redo());
+    else mutate(state, () => state.session.redo());
+  });
   ui.zoomOut.addEventListener("click", () => zoomAroundCenter(state, 1 / 1.2));
   ui.zoomIn.addEventListener("click", () => zoomAroundCenter(state, 1.2));
   ui.fit.addEventListener("click", () => fitDiagram(state));
@@ -147,6 +234,20 @@ function bindControls(state) {
   ui.exportSvg.addEventListener("click", () => exportSvg(state));
   ui.exportPdf.addEventListener("click", () => exportPdf(state));
   ui.close?.addEventListener("click", () => closeCircuit(state));
+  ui.visibilityPrivate?.addEventListener("click", () => setVisibility(state, "private"));
+  ui.visibilityPublic?.addEventListener("click", () => setVisibility(state, "public"));
+  ui.launchDualRail?.addEventListener("click", () =>
+    openDualRail(state, presetDualRailCircuit(), "dual-rail-3q-lab.stim"),
+  );
+  ui.modelStim?.addEventListener("click", () => {
+    if (state.stimSource && !state.session) openCircuit(state, state.stimSource, state.sourceName);
+  });
+  ui.modelDualRail?.addEventListener("click", () => {
+    if (state.stimSource && !state.dualRailSession) openDualRail(state, state.stimSource, state.sourceName);
+  });
+  for (const control of [ui.drPolicy, ui.drDelay, ui.drPartner, ui.drRoFn]) {
+    control?.addEventListener("change", () => applyDualRailProfile(state));
+  }
 
   ui.file?.addEventListener("change", async () => {
     const [file] = ui.file.files;
@@ -172,7 +273,7 @@ function bindControls(state) {
   ui.canvas.addEventListener("click", (event) => selectFromDiagram(state, event));
   ui.canvas.addEventListener("keydown", (event) => {
     if (!event.key || !["Enter", " "].includes(event.key)) return;
-    if (!event.target.closest("[data-noise-event-id], [data-measurement-ids], [data-detector-id], [data-observable-id]")) return;
+    if (!event.target.closest("[data-noise-event-id], [data-dual-rail-event-id], [data-measurement-ids], [data-detector-id], [data-observable-id]")) return;
     event.preventDefault();
     selectFromDiagram(state, event);
   });
@@ -187,7 +288,7 @@ function bindControls(state) {
   bindPanZoom(state);
   document.addEventListener("keydown", (event) => handleShortcut(state, event));
   document.addEventListener("pointerdown", (event) => {
-    if (!ui.popover.hidden && !ui.popover.contains(event.target) && !event.target.closest(".noise-site")) {
+    if (!ui.popover.hidden && !ui.popover.contains(event.target) && !event.target.closest(".noise-site, .dual-rail-site")) {
       hidePopover(state);
     }
   });
@@ -196,13 +297,13 @@ function bindControls(state) {
   // can change the available height without a window resize.
   const layoutObserver = new ResizeObserver(() => {
     updateLayout(state);
-    if (state.snapshot) fitDiagram(state, false);
+    if (state.snapshot || state.dualRailSnapshot || state.qp101View) fitDiagram(state, false);
   });
   document.querySelectorAll(".nav-shell, .version-strip, .site-header, .offline-header, .shot-toolbar, .shot-view-panel, #shot-error, #shot-loading")
     .forEach((element) => layoutObserver.observe(element));
   window.addEventListener("resize", () => {
     updateLayout(state);
-    if (state.snapshot) fitDiagram(state, false);
+    if (state.snapshot || state.dualRailSnapshot || state.qp101View) fitDiagram(state, false);
   });
 }
 
@@ -212,12 +313,152 @@ async function loadFile(state, file) {
     return;
   }
   try {
-    await openCircuit(state, await file.text(), file.name);
+    await openInput(state, await file.text(), file.name);
   } catch (error) {
     showError(state, errorMessage(error));
   } finally {
     state.ui.file.value = "";
   }
+}
+
+async function openInput(state, source, sourceName) {
+  const looksLikeJson = (sourceName && sourceName.toLowerCase().endsWith(".json"))
+    || source.trimStart().startsWith("{");
+  if (looksLikeJson) {
+    await openQp101Trace(state, source, sourceName);
+  } else {
+    await openCircuit(state, source, sourceName);
+  }
+}
+
+async function openQp101Trace(state, source, sourceName) {
+  setBusy(state, true);
+  clearError(state);
+  try {
+    await nextPaint();
+    const view = decodeSnapshot(renderQp101Trace(source, state.visibility));
+    state.session?.free?.();
+    state.session = null;
+    state.snapshot = null;
+    state.dualRailSession?.free?.();
+    state.dualRailSession = null;
+    state.dualRailSnapshot = null;
+    state.stimSource = null;
+    state.qp101Source = source;
+    state.qp101View = view;
+    state.sourceName = sourceName;
+    state.selectedEventId = null;
+    state.selectedSpanId = null;
+    state.transform = { x: 28, y: 28, scale: 1 };
+    if (state.ui.empty) state.ui.empty.hidden = true;
+    state.ui.workspace.hidden = false;
+    updateModelControls(state);
+    renderQp101View(state, view, { fit: true });
+  } finally {
+    setBusy(state, false);
+  }
+}
+
+async function openDualRail(state, source, sourceName, { seedDefaultFault = false } = {}) {
+  setBusy(state, true);
+  clearError(state);
+  try {
+    await nextPaint();
+    const [low, high] = randomSeed();
+    const profile = currentDualRailProfile(state);
+    const candidate = new DualRailSession(source, JSON.stringify(profile), low, high);
+    let snap = decodeSnapshot(
+      state.visibility === "public" ? candidate.setVisibility("public") : candidate.snapshot(),
+    );
+    if (seedDefaultFault && Array.isArray(snap.events)) {
+      const firstE2 = snap.events.find((ev) => ev.kind === "erasure2");
+      if (firstE2) {
+        snap = decodeSnapshot(candidate.setOverride(firstE2.id, "control_loss"));
+        const spreadEv = snap.events?.find((ev) => ev.kind === "gu_spread" && ev.applicable);
+        if (spreadEv) {
+          snap = decodeSnapshot(candidate.setOverride(spreadEv.id, "x"));
+        }
+      }
+    }
+    state.session?.free?.();
+    state.session = null;
+    state.snapshot = null;
+    state.dualRailSession?.free?.();
+    state.dualRailSession = candidate;
+    state.dualRailSnapshot = snap;
+    state.stimSource = source;
+    state.qp101Source = null;
+    state.qp101View = null;
+    state.sourceName = sourceName;
+    state.selectedEventId = null;
+    state.selectedSpanId = null;
+    state.transform = { x: 28, y: 28, scale: 1 };
+    if (state.ui.empty) state.ui.empty.hidden = true;
+    state.ui.workspace.hidden = false;
+    updateModelControls(state);
+    renderDualRailSnapshot(state, snap, { fit: true });
+  } catch (error) {
+    showError(state, errorMessage(error));
+  } finally {
+    setBusy(state, false);
+  }
+}
+
+function currentDualRailProfile(state) {
+  return {
+    check_policy: state.ui.drPolicy?.value || "round",
+    feedback_delay_ticks: Number.parseInt(state.ui.drDelay?.value || "0", 10) || 0,
+    readout_fn: state.ui.drRoFn?.checked ? 1.0 : 0.0,
+  };
+}
+
+async function applyDualRailProfile(state) {
+  if (!state.dualRailSession) return;
+  const profile = currentDualRailProfile(state);
+  await mutateDualRail(state, () => state.dualRailSession.setProfile(JSON.stringify(profile)));
+}
+
+function updateModelControls(state) {
+  const hasStim = Boolean(state.stimSource);
+  const isDualRail = Boolean(state.dualRailSession);
+  if (state.ui.modelGroup) state.ui.modelGroup.hidden = !hasStim;
+  if (state.ui.drControls) state.ui.drControls.hidden = !isDualRail;
+  state.ui.modelStim?.classList.toggle("is-active", hasStim && !isDualRail);
+  state.ui.modelStim?.setAttribute("aria-pressed", String(hasStim && !isDualRail));
+  state.ui.modelDualRail?.classList.toggle("is-active", isDualRail);
+  state.ui.modelDualRail?.setAttribute("aria-pressed", String(isDualRail));
+}
+
+async function setVisibility(state, visibility) {
+  if (state.visibility === visibility) return;
+  state.visibility = visibility;
+  updateVisibilityButtons(state);
+  if (state.session) {
+    await mutate(state, () => state.session.setVisibility(visibility));
+  } else if (state.dualRailSession) {
+    await mutateDualRail(state, () => state.dualRailSession.setVisibility(visibility));
+  } else if (state.qp101Source) {
+    setBusy(state, true);
+    clearError(state);
+    await nextPaint();
+    try {
+      const view = decodeSnapshot(renderQp101Trace(state.qp101Source, visibility));
+      state.qp101View = view;
+      renderQp101View(state, view);
+    } catch (error) {
+      showError(state, errorMessage(error));
+    } finally {
+      setBusy(state, false);
+    }
+  }
+}
+
+function updateVisibilityButtons(state) {
+  const isPrivate = state.visibility === "private";
+  state.ui.visibilityPrivate?.classList.toggle("is-active", isPrivate);
+  state.ui.visibilityPrivate?.setAttribute("aria-pressed", String(isPrivate));
+  state.ui.visibilityPublic?.classList.toggle("is-active", !isPrivate);
+  state.ui.visibilityPublic?.setAttribute("aria-pressed", String(!isPrivate));
 }
 
 async function openCircuit(state, source, sourceName) {
@@ -227,7 +468,9 @@ async function openCircuit(state, source, sourceName) {
     await nextPaint();
     const [low, high] = randomSeed();
     const candidate = new ShotSession(source, low, high);
-    const snapshot = decodeSnapshot(candidate.snapshot());
+    const snapshot = decodeSnapshot(
+      state.visibility === "public" ? candidate.setVisibility("public") : candidate.snapshot(),
+    );
     if (snapshot.format_version !== "rstim-shot-view-v1") {
       candidate.free?.();
       throw new Error("The page and simulation engine versions do not match. Refresh this page and try again.");
@@ -235,11 +478,19 @@ async function openCircuit(state, source, sourceName) {
     state.session?.free?.();
     state.session = candidate;
     state.snapshot = snapshot;
+    state.dualRailSession?.free?.();
+    state.dualRailSession = null;
+    state.dualRailSnapshot = null;
+    state.stimSource = source;
+    state.qp101Source = null;
+    state.qp101View = null;
     state.sourceName = sourceName;
     state.selectedEventId = null;
+    state.selectedSpanId = null;
     state.transform = { x: 28, y: 28, scale: 1 };
     if (state.ui.empty) state.ui.empty.hidden = true;
     state.ui.workspace.hidden = false;
+    updateModelControls(state);
     renderSnapshot(state, snapshot, { fit: true });
   } finally {
     setBusy(state, false);
@@ -250,8 +501,16 @@ function closeCircuit(state) {
   state.session?.free?.();
   state.session = null;
   state.snapshot = null;
+  state.dualRailSession?.free?.();
+  state.dualRailSession = null;
+  state.dualRailSnapshot = null;
+  state.stimSource = null;
+  state.qp101Source = null;
+  state.qp101View = null;
   state.sourceName = null;
   state.selectedEventId = null;
+  state.selectedSpanId = null;
+  updateModelControls(state);
   state.ui.canvas.replaceChildren();
   state.ui.workspace.hidden = true;
   hidePopover(state);
@@ -281,6 +540,178 @@ async function mutate(state, operation) {
   }
 }
 
+async function mutateDualRail(state, operation) {
+  if (!state.dualRailSession) return;
+  setBusy(state, true);
+  clearError(state);
+  await nextPaint();
+  try {
+    const snap = decodeSnapshot(operation());
+    state.dualRailSnapshot = snap;
+    renderDualRailSnapshot(state, snap);
+  } catch (error) {
+    showError(state, errorMessage(error));
+  } finally {
+    setBusy(state, false);
+  }
+}
+
+function renderDualRailSnapshot(state, snap, options = {}) {
+  const { ui } = state;
+  const previousTransform = { ...state.transform };
+  ui.canvas.innerHTML = snap.svg;
+  applyFilters(state);
+  updateVisibilityButtons(state);
+  updateDualRailToolbar(state);
+  ui.warnings.replaceChildren();
+  updateLayout(state);
+  if (state.selectedSpanId) highlightCausalSpan(state, state.selectedSpanId);
+  if (state.selectedEventId) {
+    const selected = ui.canvas.querySelector(
+      `[data-dual-rail-event-id="${cssEscape(state.selectedEventId)}"]`,
+    );
+    if (selected) selected.classList.add("is-selected");
+    updateDualRailDetail(state, state.selectedEventId);
+  } else {
+    ui.detail.innerHTML = `
+      <p class="eyebrow">Dual-Rail SWS Interactive Lab</p>
+      <h2>${escapeHtml(snap.model_label)}</h2>
+      <p>Click any <strong>diamond erasure channel</strong> after a CZ to inject <code>Ctrl -&gt; |00&gt;</code> or <code>Targ -&gt; |00&gt;</code>, or click any <strong>meter CHECK</strong> to force <code>FLAG</code> (TP/FP) or <code>Clean</code> (TN/FN). Switch <strong>Check policy</strong>, <strong>Delay</strong>, and <strong>Private truth / Public decoder</strong> live.</p>
+    `;
+  }
+  if (options.fit) {
+    requestAnimationFrame(() => fitDiagram(state));
+  } else {
+    state.transform = previousTransform;
+    applyTransform(state);
+  }
+}
+
+function updateDualRailToolbar(state) {
+  const snap = state.dualRailSnapshot;
+  const { ui } = state;
+  if (!snap) return;
+  ui.sample.disabled = false;
+  ui.clear.disabled = false;
+  ui.undo.disabled = !snap.can_undo;
+  ui.redo.disabled = !snap.can_redo;
+  const firedDets = snap.detectors.filter((d) => d.flipped).length;
+  const overrides = snap.events.filter((e) => e.override_outcome != null).length;
+  ui.badge.textContent = snap.base_sampled ? "Gu Dual-Rail: sampled" : "Gu Dual-Rail: no-error";
+  ui.badge.classList.toggle("is-sampled", snap.base_sampled || overrides > 0);
+  const edited = overrides ? `${overrides} override${overrides === 1 ? "" : "s"} · ` : "";
+  const spreads = snap.spread_gate_count ?? 0;
+  ui.summary.textContent = `${edited}${snap.spans.length} span${snap.spans.length === 1 ? "" : "s"} · ${spreads} I/2 spread · ${firedDets}/${snap.detectors.length} detectors`;
+}
+
+function dualRailOutcomeLabel(outcome, kind = "") {
+  if (outcome === "none") {
+    if (kind === "depolarize1" || kind === "gu_spread") return "I";
+    if (kind === "depolarize2") return "II";
+    return "None";
+  }
+  return {
+    single_loss: "Lost -> |00>",
+    control_loss: "Ctrl -> |00>",
+    target_loss: "Targ -> |00>",
+    both_loss: "Both -> |00>",
+    flag: "Force FLAG",
+    clean: "Force Clean",
+    x: "X",
+    y: "Y",
+    z: "Z",
+    ix: "IX",
+    iy: "IY",
+    iz: "IZ",
+    xi: "XI",
+    xx: "XX",
+    xy: "XY",
+    xz: "XZ",
+    yi: "YI",
+    yx: "YX",
+    yy: "YY",
+    yz: "YZ",
+    zi: "ZI",
+    zx: "ZX",
+    zy: "ZY",
+    zz: "ZZ",
+  }[outcome] || String(outcome);
+}
+
+function dualRailKindMeta(kind) {
+  if (kind === "erasure1") {
+    return { title: "Single-Qubit Erasure Channel", code: "ERASURE1" };
+  }
+  if (kind === "erasure2" || kind === "post_cz_loss") {
+    return { title: "Two-Qubit Joint Erasure Channel", code: "ERASURE2" };
+  }
+  if (kind === "gu_spread") {
+    return { title: "Gu 2Q Depolarizing Spread (I/2 -> partner)", code: "GU SPREAD (I/2)" };
+  }
+  if (kind === "depolarize1") {
+    return { title: "Single-Qubit Depolarizing Channel", code: "DEPOLARIZE1" };
+  }
+  if (kind === "depolarize2") {
+    return { title: "Two-Qubit Depolarizing Channel", code: "DEPOLARIZE2" };
+  }
+  return { title: "Non-Destructive Erasure Check", code: "CHECK" };
+}
+
+function selectDualRailSite(state, eventId, targetRect) {
+  state.selectedEventId = eventId;
+  state.ui.canvas.querySelectorAll(".is-selected").forEach((node) => node.classList.remove("is-selected"));
+  const invoker = state.ui.canvas.querySelector(`[data-dual-rail-event-id="${cssEscape(eventId)}"]`);
+  invoker?.classList.add("is-selected");
+  state.popoverInvoker = invoker;
+  const event = state.dualRailSnapshot?.events.find((e) => e.id === eventId);
+  if (event?.span_id) highlightCausalSpan(state, event.span_id);
+  updateDualRailDetail(state, eventId);
+  if (event && showDualRailPopover(state, event, targetRect)) {
+    return;
+  }
+  state.popoverInvoker = null;
+  revealDetail(state);
+}
+
+function updateDualRailDetail(state, eventId) {
+  const event = state.dualRailSnapshot?.events.find((e) => e.id === eventId);
+  if (!event) return;
+  const { title: kindTitle } = dualRailKindMeta(event.kind);
+  state.ui.detail.innerHTML = `
+    <p class="eyebrow">Gu Dual-Rail site</p>
+    <h2>${escapeHtml(kindTitle)} (${event.qubits.map((q) => `q${q}`).join(", ")})</h2>
+    <dl>
+      <dt>Current outcome</dt><dd>${escapeHtml(dualRailOutcomeLabel(event.effective_outcome, event.kind))}</dd>
+      <dt>Base outcome</dt><dd>${escapeHtml(dualRailOutcomeLabel(event.base_outcome, event.kind))}</dd>
+      <dt>Override</dt><dd>${event.override_outcome ? escapeHtml(dualRailOutcomeLabel(event.override_outcome, event.kind)) : "none"}</dd>
+      ${event.classification ? `<dt>Classification</dt><dd>${escapeHtml(event.classification)}</dd>` : ""}
+      <dt>Applicable</dt><dd>${event.applicable ? "yes" : "no (upstream already erased)"}</dd>
+    </dl>
+  `;
+}
+
+function showDualRailPopover(state, event, targetRect) {
+  const current = event.override_outcome ?? event.base_outcome;
+  const { code: title } = dualRailKindMeta(event.kind);
+  state.ui.popover.innerHTML = `
+    <p><strong>${title}</strong> on ${event.qubits.map((q) => `q${q}`).join(", ")}</p>
+    <div class="shot-outcomes">
+      ${event.allowed_outcomes.map((outcome) =>
+        `<button type="button" data-dr-outcome="${escapeHtml(outcome)}" aria-pressed="${outcome === current}">${escapeHtml(dualRailOutcomeLabel(outcome, event.kind))}</button>`,
+      ).join("")}
+    </div>
+    <button type="button" class="shot-button shot-restore" data-dr-restore="true" ${event.override_outcome ? "" : "disabled"}>Restore sampled result</button>
+  `;
+  const wrapRect = state.ui.stage.getBoundingClientRect();
+  state.ui.popover.hidden = false;
+  const left = clamp(targetRect.left - wrapRect.left, 8, wrapRect.width - state.ui.popover.offsetWidth - 8);
+  const top = clamp(targetRect.bottom - wrapRect.top + 10, 8, wrapRect.height - state.ui.popover.offsetHeight - 8);
+  state.ui.popover.style.left = `${left}px`;
+  state.ui.popover.style.top = `${top}px`;
+  state.ui.popover.querySelector("button:not([disabled])")?.focus({ preventScroll: true });
+  return true;
+}
+
 function renderSnapshot(state, snapshot, options = {}) {
   const { ui } = state;
   const previousTransform = { ...state.transform };
@@ -291,6 +722,7 @@ function renderSnapshot(state, snapshot, options = {}) {
   updateWarnings(state);
   updateLayout(state);
   flashChanged(state);
+  if (state.selectedSpanId) highlightCausalSpan(state, state.selectedSpanId);
 
   if (state.selectedEventId) {
     const selected = ui.canvas.querySelector(`[data-noise-event-id="${cssEscape(state.selectedEventId)}"]`);
@@ -304,6 +736,81 @@ function renderSnapshot(state, snapshot, options = {}) {
     state.transform = previousTransform;
     applyTransform(state);
   }
+}
+
+function renderQp101View(state, view, options = {}) {
+  const { ui } = state;
+  const previousTransform = { ...state.transform };
+  ui.canvas.innerHTML = view.svg;
+  applyFilters(state);
+  updateVisibilityButtons(state);
+  ui.sample.disabled = true;
+  ui.clear.disabled = true;
+  ui.undo.disabled = true;
+  ui.redo.disabled = true;
+  ui.badge.textContent = view.model_label || view.platform || "QP101 trace";
+  ui.badge.classList.toggle("is-sampled", true);
+  const spanCount = view.spans.length;
+  const winCount = view.backtrack_windows.length;
+  const viewTag = state.visibility === "private" ? "Private truth" : "Public decoder";
+  ui.summary.textContent = `${viewTag} · ${view.num_qubits} qubits · ${spanCount} erasure span${spanCount === 1 ? "" : "s"} · ${winCount} backtrack window${winCount === 1 ? "" : "s"}`;
+  ui.warnings.replaceChildren();
+  updateLayout(state);
+  if (state.selectedSpanId) {
+    highlightCausalSpan(state, state.selectedSpanId);
+    updateSpanDetail(state, state.selectedSpanId);
+  } else {
+    ui.detail.innerHTML = `
+      <p class="eyebrow">QP101 delayed-erasure trace</p>
+      <h2>${escapeHtml(view.model_label || state.sourceName || "QP101 trace")}</h2>
+      <p>Use <strong>Private truth</strong> vs <strong>Public decoder</strong> above to compare true erasure dynamics (skipped gates, partner noise, TP/FP/FN) against what the decoder observes (public flags and backtrack uncertainty windows). Click any colored erasure span, window, skipped gate, or check badge to highlight its causal chain.</p>
+    `;
+  }
+  if (options.fit) {
+    requestAnimationFrame(() => fitDiagram(state));
+  } else {
+    state.transform = previousTransform;
+    applyTransform(state);
+  }
+}
+
+function highlightCausalSpan(state, spanId) {
+  state.selectedSpanId = spanId;
+  state.ui.canvas.querySelectorAll(".is-causal-highlight").forEach((node) => node.classList.remove("is-causal-highlight"));
+  if (!spanId) return;
+  state.ui.canvas
+    .querySelectorAll(`[data-span-id="${cssEscape(spanId)}"]`)
+    .forEach((node) => node.classList.add("is-causal-highlight"));
+}
+
+function updateSpanDetail(state, spanId) {
+  hidePopover(state);
+  const view = state.qp101View;
+  const span = view?.spans.find((item) => item.id === spanId);
+  const windows = (view?.backtrack_windows || []).filter((item) => item.causal_span_id === spanId);
+  const linkedCount = state.ui.canvas.querySelectorAll(`[data-span-id="${cssEscape(spanId)}"]`).length;
+  if (span) {
+    state.ui.detail.innerHTML = `
+      <p class="eyebrow">Erasure causal chain</p>
+      <h2>${escapeHtml(span.id)} · ${escapeHtml(span.label || span.defect_kind)}</h2>
+      <dl>
+        <dt>Qubit</dt><dd>q${span.qubit}</dd>
+        <dt>Defect kind</dt><dd>${escapeHtml(span.defect_kind)}</dd>
+        <dt>Phase</dt><dd>${escapeHtml(span.phase)}</dd>
+        <dt>Resolution</dt><dd>${escapeHtml(span.resolution || "unresolved")}</dd>
+        <dt>Linked visual nodes</dt><dd>${linkedCount}</dd>
+        <dt>Public backtrack windows</dt><dd>${windows.length ? windows.map((w) => escapeHtml(w.id)).join(", ") : "none"}</dd>
+      </dl>
+      <p>Every highlighted element in the diagram shares causal ID <code>${escapeHtml(spanId)}</code>. Switch between <strong>Private truth</strong> and <strong>Public decoder</strong> to compare physical propagation vs decoder visibility.</p>
+    `;
+  } else {
+    state.ui.detail.innerHTML = `
+      <p class="eyebrow">Erasure causal chain</p>
+      <h2>${escapeHtml(spanId)}</h2>
+      <p>Highlighted ${linkedCount} diagram element${linkedCount === 1 ? "" : "s"} linked to erasure span <code>${escapeHtml(spanId)}</code>.</p>
+    `;
+  }
+  revealDetail(state);
 }
 
 function updateToolbar(state) {
@@ -395,11 +902,23 @@ function applyFilters(state) {
 }
 
 function selectFromDiagram(state, click) {
+  const drSite = click.target.closest("[data-dual-rail-event-id]");
+  if (drSite && state.dualRailSnapshot) {
+    selectDualRailSite(state, drSite.dataset.dualRailEventId, drSite.getBoundingClientRect());
+    return;
+  }
   const noise = click.target.closest("[data-noise-event-id]");
-  if (noise) {
+  if (noise && state.snapshot) {
     selectNoise(state, noise.dataset.noiseEventId, noise.getBoundingClientRect());
     return;
   }
+  const spanNode = click.target.closest("[data-span-id]");
+  if (spanNode) {
+    highlightCausalSpan(state, spanNode.dataset.spanId);
+    updateSpanDetail(state, spanNode.dataset.spanId);
+    return;
+  }
+  if (!state.snapshot) return;
   const measurement = click.target.closest("[data-measurement-ids]");
   const detector = click.target.closest("[data-detector-id]");
   const observable = click.target.closest("[data-observable-id]");
@@ -519,6 +1038,12 @@ async function handleOutcomeChoice(state, click) {
   if (!button || !state.selectedEventId) return;
   const id = state.selectedEventId;
   hidePopover(state);
+  if (state.dualRailSession) {
+    if (button.dataset.drRestore) await mutateDualRail(state, () => state.dualRailSession.restoreOverride(id));
+    else if (button.dataset.drOutcome) await mutateDualRail(state, () => state.dualRailSession.setOverride(id, button.dataset.drOutcome));
+    state.ui.canvas.querySelector(`[data-dual-rail-event-id="${cssEscape(id)}"]`)?.focus({ preventScroll: true });
+    return;
+  }
   if (button.dataset.restore) await mutate(state, () => state.session.restoreNoise(id));
   else if (button.dataset.outcome) await mutate(state, () => state.session.setNoise(id, button.dataset.outcome));
   state.ui.canvas.querySelector(`[data-noise-event-id="${cssEscape(id)}"]`)?.focus({ preventScroll: true });
@@ -533,7 +1058,7 @@ function hidePopover(state, restoreFocus = false) {
 function bindPanZoom(state) {
   const { stage } = state.ui;
   stage.addEventListener("pointerdown", (event) => {
-    if (event.button !== 0 || event.target.closest("[data-noise-event-id], [data-measurement-ids], [data-detector-id], [data-observable-id]")) return;
+    if (event.button !== 0 || event.target.closest("[data-noise-event-id], [data-dual-rail-event-id], [data-measurement-ids], [data-detector-id], [data-observable-id], [data-span-id]")) return;
     stage.setPointerCapture(event.pointerId);
     state.drag = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, originX: state.transform.x, originY: state.transform.y };
     stage.classList.add("is-panning");
@@ -553,11 +1078,15 @@ function bindPanZoom(state) {
 }
 
 function handleShortcut(state, event) {
-  if (!state.session || event.target.matches("input, textarea, select")) return;
+  if ((!state.session && !state.dualRailSession && !state.qp101View) || event.target.matches("input, textarea, select")) return;
   const command = event.metaKey || event.ctrlKey;
   if (command && event.key.toLowerCase() === "z") {
     event.preventDefault();
-    mutate(state, () => event.shiftKey ? state.session.redo() : state.session.undo());
+    if (state.dualRailSession) {
+      mutateDualRail(state, () => event.shiftKey ? state.dualRailSession.redo() : state.dualRailSession.undo());
+    } else if (state.session) {
+      mutate(state, () => event.shiftKey ? state.session.redo() : state.session.undo());
+    }
     return;
   }
   if (event.key === "Escape") hidePopover(state, true);
@@ -630,11 +1159,12 @@ async function exportPdf(state) {
       compress: true,
       hotfixes: ["px_scaling"],
     });
+    const provenance = currentProvenance(state);
     pdf.setProperties({
       title: exportName(state, "pdf"),
-      subject: JSON.stringify(state.snapshot.provenance),
-      creator: `rstim ${state.snapshot.provenance.rstim_version}`,
-      keywords: `rstim,qp101,${state.snapshot.provenance.circuit_digest}`,
+      subject: JSON.stringify(provenance),
+      creator: `rstim ${provenance.rstim_version || "qp101"}`,
+      keywords: `rstim,qp101,${provenance.circuit_digest || provenance.source_sha256 || ""}`,
     });
     await svg2pdf(svg, pdf, { x: 0, y: 0, width, height });
     pdf.save(exportName(state, "pdf"));
@@ -645,14 +1175,43 @@ async function exportPdf(state) {
   }
 }
 
+function currentProvenance(state) {
+  if (state.snapshot) {
+    return { ...state.snapshot.provenance, visibility: state.visibility };
+  }
+  if (state.dualRailSnapshot) {
+    return {
+      format_version: state.dualRailSnapshot.format_version,
+      platform: state.dualRailSnapshot.platform,
+      model_label: state.dualRailSnapshot.model_label,
+      profile: state.dualRailSnapshot.profile,
+      visibility: state.visibility,
+      seed: state.dualRailSnapshot.seed,
+      source_sha256: state.dualRailSnapshot.source_sha256,
+    };
+  }
+  return {
+    format_version: state.qp101View?.format_version || "rstim-qp101-view-v1",
+    platform: state.qp101View?.platform || null,
+    model_label: state.qp101View?.model_label || null,
+    visibility: state.visibility,
+    source_sha256: state.qp101View?.source_sha256 || null,
+  };
+}
+
 function svgWithProvenance(state) {
+  const rawSvg = state.snapshot
+    ? state.snapshot.svg
+    : state.dualRailSnapshot
+      ? state.dualRailSnapshot.svg
+      : state.qp101View?.svg;
   const parser = new DOMParser();
-  const documentNode = parser.parseFromString(state.snapshot.svg, "image/svg+xml");
+  const documentNode = parser.parseFromString(rawSvg, "image/svg+xml");
   const svg = documentNode.documentElement;
   const metadata = documentNode.createElementNS("http://www.w3.org/2000/svg", "metadata");
   metadata.setAttribute("id", "rstim-shot-provenance");
   metadata.textContent = JSON.stringify({
-    ...state.snapshot.provenance,
+    ...currentProvenance(state),
     source_name: state.sourceName,
     exported_at: new Date().toISOString(),
   });
@@ -664,11 +1223,15 @@ function exportName(state, extension) {
   const base = (state.sourceName || "rstim")
     .replace(/\.[^.]+$/, "")
     .replace(/[^a-zA-Z0-9_.-]+/g, "-") || "rstim";
+  const date = new Date().toISOString().slice(0, 10).replaceAll("-", "");
+  if (!state.snapshot) {
+    return `${base}-${state.visibility}-${date}.${extension}`;
+  }
   const shot = state.snapshot.shot.base;
   const mode = shot.kind === "sampled" ? "shot" : "noiseless";
   const edited = state.snapshot.provenance.overrides.length > 0 ? "-edited" : "";
-  const date = new Date().toISOString().slice(0, 10).replaceAll("-", "");
-  return `${base}-${mode}-${shot.seed}${edited}-${date}.${extension}`;
+  const vis = state.visibility === "public" ? "-public" : "";
+  return `${base}-${mode}-${shot.seed}${edited}${vis}-${date}.${extension}`;
 }
 
 function download(blob, name) {
@@ -711,7 +1274,16 @@ function nextPaint() {
 function setBusy(state, busy) {
   root.classList.toggle("shot-busy", busy);
   for (const button of root.querySelectorAll("button")) button.disabled = busy || button.dataset.originallyDisabled === "true";
-  if (!busy && state.snapshot) updateToolbar(state);
+  if (!busy && state.snapshot) {
+    updateToolbar(state);
+  } else if (!busy && state.dualRailSnapshot) {
+    updateDualRailToolbar(state);
+  } else if (!busy && state.qp101View) {
+    state.ui.sample.disabled = true;
+    state.ui.clear.disabled = true;
+    state.ui.undo.disabled = true;
+    state.ui.redo.disabled = true;
+  }
 }
 
 function showError(state, message) {

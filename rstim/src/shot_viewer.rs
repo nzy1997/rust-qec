@@ -10,11 +10,12 @@ const VIEWER_CSS: &[u8] = include_bytes!("../assets/shot-viewer/shot-viewer.css"
 const WASM: &[u8] = include_bytes!("../assets/shot-viewer/pkg/rstim_shot_web_bg.wasm");
 const MAX_REQUEST_HEADER_BYTES: usize = 16 * 1024;
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub struct ShotViewerOptions {
     pub port: u16,
     pub open_browser: bool,
     pub serve_once: bool,
+    pub initial_file: Option<String>,
 }
 
 impl Default for ShotViewerOptions {
@@ -23,11 +24,30 @@ impl Default for ShotViewerOptions {
             port: 0,
             open_browser: true,
             serve_once: false,
+            initial_file: None,
         }
     }
 }
 
+struct InitialPayload {
+    name: String,
+    bytes: Vec<u8>,
+}
+
 pub fn serve(options: ShotViewerOptions) -> Result<(), String> {
+    let initial = match options.initial_file.as_deref() {
+        Some(path) => {
+            let bytes = std::fs::read(path)
+                .map_err(|error| format!("failed to read initial file {path}: {error}"))?;
+            let name = std::path::Path::new(path)
+                .file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or("circuit.stim")
+                .to_string();
+            Some(InitialPayload { name, bytes })
+        }
+        None => None,
+    };
     let listener = TcpListener::bind(SocketAddrV4::new(Ipv4Addr::LOCALHOST, options.port))
         .map_err(|error| format!("failed to bind the local shot viewer: {error}"))?;
     let address = listener
@@ -44,7 +64,7 @@ pub fn serve(options: ShotViewerOptions) -> Result<(), String> {
     for incoming in listener.incoming() {
         let mut stream =
             incoming.map_err(|error| format!("shot viewer connection failed: {error}"))?;
-        if let Err(error) = handle_connection(&mut stream, address.port()) {
+        if let Err(error) = handle_connection(&mut stream, address.port(), initial.as_ref()) {
             eprintln!("Ignored invalid local shot viewer request: {error}");
         }
         if options.serve_once {
@@ -54,7 +74,11 @@ pub fn serve(options: ShotViewerOptions) -> Result<(), String> {
     Ok(())
 }
 
-fn handle_connection(stream: &mut TcpStream, port: u16) -> Result<(), String> {
+fn handle_connection(
+    stream: &mut TcpStream,
+    port: u16,
+    initial: Option<&InitialPayload>,
+) -> Result<(), String> {
     stream
         .set_read_timeout(Some(Duration::from_secs(5)))
         .map_err(|error| format!("failed to set shot viewer read timeout: {error}"))?;
@@ -94,8 +118,43 @@ fn handle_connection(stream: &mut TcpStream, port: u16) -> Result<(), String> {
         );
     }
     let target = raw_target.split('?').next().unwrap_or(raw_target);
+    let owned_index: Vec<u8>;
     let (content_type, body) = match target {
-        "/" | "/index.html" => ("text/html; charset=utf-8", INDEX_HTML),
+        "/" | "/index.html" => {
+            if let Some(payload) = initial {
+                let html = String::from_utf8_lossy(INDEX_HTML);
+                let escaped_name = payload
+                    .name
+                    .replace('&', "&amp;")
+                    .replace('"', "&quot;")
+                    .replace('<', "&lt;")
+                    .replace('>', "&gt;");
+                let injected = html.replace(
+                    "data-mode=\"local\"",
+                    &format!(
+                        "data-mode=\"local\" data-initial-url=\"/initial-input\" data-initial-name=\"{escaped_name}\""
+                    ),
+                );
+                owned_index = injected.into_bytes();
+                ("text/html; charset=utf-8", owned_index.as_slice())
+            } else {
+                ("text/html; charset=utf-8", INDEX_HTML)
+            }
+        }
+        "/initial-input" => {
+            if let Some(payload) = initial {
+                ("text/plain; charset=utf-8", payload.bytes.as_slice())
+            } else {
+                return write_response(
+                    stream,
+                    404,
+                    "Not Found",
+                    "text/plain",
+                    b"not found",
+                    method == "HEAD",
+                );
+            }
+        }
         "/app.js" => ("text/javascript; charset=utf-8", APP_JS),
         "/shot-viewer.css" => ("text/css; charset=utf-8", VIEWER_CSS),
         "/pkg/rstim_shot_web_bg.wasm" => ("application/wasm", WASM),
@@ -202,7 +261,7 @@ mod tests {
         let request = request.replace("{port}", &port.to_string());
         let server = thread::spawn(move || {
             let (mut stream, _) = listener.accept().unwrap();
-            handle_connection(&mut stream, port)
+            handle_connection(&mut stream, port, None)
         });
         let mut stream = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).unwrap();
         stream.write_all(request.as_bytes()).unwrap();

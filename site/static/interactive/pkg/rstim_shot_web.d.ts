@@ -1,6 +1,21 @@
 /* tslint:disable */
 /* eslint-disable */
 
+export class DualRailSession {
+    free(): void;
+    [Symbol.dispose](): void;
+    clear(seed_low: number, seed_high: number): string;
+    constructor(source: string, profile_json: string, seed_low: number, seed_high: number);
+    redo(): string;
+    restoreOverride(event_id: string): string;
+    sample(seed_low: number, seed_high: number): string;
+    setOverride(event_id: string, outcome: string): string;
+    setProfile(profile_json: string): string;
+    setVisibility(visibility: string): string;
+    snapshot(): string;
+    undo(): string;
+}
+
 export class ShotSession {
     free(): void;
     [Symbol.dispose](): void;
@@ -10,22 +25,41 @@ export class ShotSession {
     restoreNoise(event_id: string): string;
     sample(seed_low: number, seed_high: number): string;
     setNoise(event_id: string, outcome: string): string;
+    setVisibility(visibility: string): string;
     snapshot(): string;
     undo(): string;
     static withLimits(source: string, seed_low: number, seed_high: number, max_expanded_operations: number, max_noise_events: number, max_measurements: number, max_svg_nodes: number): ShotSession;
 }
 
+export function presetDualRailCircuit(): string;
+
+export function renderQp101Trace(json_text: string, visibility: string): string;
+
 export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembly.Module;
 
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
+    readonly __wbg_dualrailsession_free: (a: number, b: number) => void;
     readonly __wbg_shotsession_free: (a: number, b: number) => void;
+    readonly dualrailsession_clear: (a: number, b: number, c: number) => [number, number, number, number];
+    readonly dualrailsession_new: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number];
+    readonly dualrailsession_redo: (a: number) => [number, number, number, number];
+    readonly dualrailsession_restoreOverride: (a: number, b: number, c: number) => [number, number, number, number];
+    readonly dualrailsession_sample: (a: number, b: number, c: number) => [number, number, number, number];
+    readonly dualrailsession_setOverride: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
+    readonly dualrailsession_setProfile: (a: number, b: number, c: number) => [number, number, number, number];
+    readonly dualrailsession_setVisibility: (a: number, b: number, c: number) => [number, number, number, number];
+    readonly dualrailsession_snapshot: (a: number) => [number, number, number, number];
+    readonly dualrailsession_undo: (a: number) => [number, number, number, number];
+    readonly presetDualRailCircuit: () => [number, number];
+    readonly renderQp101Trace: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly shotsession_clear: (a: number, b: number, c: number) => [number, number, number, number];
     readonly shotsession_new: (a: number, b: number, c: number, d: number) => [number, number, number];
     readonly shotsession_redo: (a: number) => [number, number, number, number];
     readonly shotsession_restoreNoise: (a: number, b: number, c: number) => [number, number, number, number];
     readonly shotsession_sample: (a: number, b: number, c: number) => [number, number, number, number];
     readonly shotsession_setNoise: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
+    readonly shotsession_setVisibility: (a: number, b: number, c: number) => [number, number, number, number];
     readonly shotsession_snapshot: (a: number) => [number, number, number, number];
     readonly shotsession_undo: (a: number) => [number, number, number, number];
     readonly shotsession_withLimits: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number];

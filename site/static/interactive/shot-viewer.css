@@ -12,6 +12,10 @@
   color: var(--text, #282828);
 }
 
+.shot-app [hidden] {
+  display: none !important;
+}
+
 .shot-loading,
 .shot-alert,
 .shot-fallback {
@@ -354,6 +358,90 @@ body.shot-focus .shot-stage-wrap {
 
 .shot-canvas .is-changed {
   animation: shot-pulse 900ms ease-out;
+}
+
+.shot-visibility-group,
+.shot-model-group {
+  display: inline-flex;
+  border: 1px solid var(--border, #e5dcd3);
+  border-radius: 8px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.shot-dr-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.shot-dr-controls select {
+  border: 1px solid var(--border, #e5dcd3);
+  border-radius: 6px;
+  padding: 0.2rem 0.45rem;
+  background: #fff;
+  font: inherit;
+  font-size: 0.82rem;
+}
+
+.shot-drop-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.65rem;
+  margin-top: 0.9rem;
+}
+
+.shot-canvas .dual-rail-site {
+  cursor: pointer;
+}
+
+.shot-canvas .dual-rail-site:hover .erasure-channel-node,
+.shot-canvas .dual-rail-site.is-selected .erasure-channel-node,
+.shot-canvas .dual-rail-site:hover .gate-box,
+.shot-canvas .dual-rail-site.is-selected .gate-box {
+  stroke: #7f56d9;
+  stroke-width: 2.4px;
+}
+
+.shot-vis-button {
+  border: 0;
+  padding: 0.3rem 0.65rem;
+  background: transparent;
+  color: var(--muted, #6b615b);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.shot-vis-button + .shot-vis-button {
+  border-left: 1px solid var(--border, #e5dcd3);
+}
+
+.shot-vis-button.is-active {
+  background: var(--accent, #a84d24);
+  color: #fff;
+}
+
+.shot-canvas [data-span-id] {
+  cursor: pointer;
+}
+
+.shot-canvas .is-causal-highlight rect,
+.shot-canvas .is-causal-highlight line,
+.shot-canvas .is-causal-highlight circle {
+  filter: drop-shadow(0 0 4px rgb(2 132 199 / 65%));
+}
+
+.shot-canvas .erasure-span.is-causal-highlight rect,
+.shot-canvas .backtrack-window.is-causal-highlight rect {
+  stroke-width: 2.5px;
+}
+
+.shot-canvas text.is-causal-highlight {
+  font-weight: 700;
+  text-decoration: underline;
 }
 
 .shot-canvas.hide-noise .noise-site,

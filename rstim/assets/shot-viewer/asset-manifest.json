@@ -1,16 +1,16 @@
 {
   "files": {
     "app.js": {
-      "sha256": "23c6caaf5407b43539e637dd03c9c4d78bd32e17c220cb5d8e0a0618af34de6f"
+      "sha256": "13119b8d845abe8555cc1910a49cdb47239f14e549bf443cf8a8dd4e944262ec"
     },
     "index.html": {
       "sha256": "f8f545e8766c893d47bb1ed67fd66c55a1f604cd8186aaeb61ffdfc23ebda91f"
     },
     "pkg/rstim_shot_web_bg.wasm": {
-      "sha256": "6cdbc1907eae72a12a9d23cae35b5899d97716f00d2a545f98392f0cfd3ddb2b"
+      "sha256": "533380618ce899294165fc69318b20b2434e40354b7f59d9d266be0f7693ea20"
     },
     "shot-viewer.css": {
-      "sha256": "e23b6d1843ab590875e08a7959c75b8db4412ad3affe6de8acd895d841d68c9a"
+      "sha256": "6e26950caa6f3c77eace1e90d5d2636e3bc6551fe670d22e9932647a052db969"
     }
   },
   "format_version": "rstim-shot-assets-v1",

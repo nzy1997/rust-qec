@@ -295,6 +295,8 @@ pub enum Commands {
     #[cfg(feature = "shot-viewer")]
     #[command(name = "shot_viewer")]
     ShotViewer {
+        #[arg(long = "in")]
+        r#in: Option<String>,
         #[arg(long, default_value_t = 0)]
         port: u16,
         #[arg(long = "no_open")]
@@ -1019,6 +1021,7 @@ fn run_command(command: Option<Commands>) -> Result<(), String> {
         Some(Commands::RsmpZstdInfo { out }) => run_rsmp_zstd_info(out.as_deref()),
         #[cfg(feature = "shot-viewer")]
         Some(Commands::ShotViewer {
+            r#in,
             port,
             no_open,
             serve_once,
@@ -1026,6 +1029,7 @@ fn run_command(command: Option<Commands>) -> Result<(), String> {
             port,
             open_browser: !no_open,
             serve_once,
+            initial_file: r#in,
         }),
         Some(Commands::Perf { command }) => {
             match command {

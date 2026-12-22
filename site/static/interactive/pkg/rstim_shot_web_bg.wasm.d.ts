@@ -1,13 +1,27 @@
 /* tslint:disable */
 /* eslint-disable */
 export const memory: WebAssembly.Memory;
+export const __wbg_dualrailsession_free: (a: number, b: number) => void;
 export const __wbg_shotsession_free: (a: number, b: number) => void;
+export const dualrailsession_clear: (a: number, b: number, c: number) => [number, number, number, number];
+export const dualrailsession_new: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number];
+export const dualrailsession_redo: (a: number) => [number, number, number, number];
+export const dualrailsession_restoreOverride: (a: number, b: number, c: number) => [number, number, number, number];
+export const dualrailsession_sample: (a: number, b: number, c: number) => [number, number, number, number];
+export const dualrailsession_setOverride: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
+export const dualrailsession_setProfile: (a: number, b: number, c: number) => [number, number, number, number];
+export const dualrailsession_setVisibility: (a: number, b: number, c: number) => [number, number, number, number];
+export const dualrailsession_snapshot: (a: number) => [number, number, number, number];
+export const dualrailsession_undo: (a: number) => [number, number, number, number];
+export const presetDualRailCircuit: () => [number, number];
+export const renderQp101Trace: (a: number, b: number, c: number, d: number) => [number, number, number, number];
 export const shotsession_clear: (a: number, b: number, c: number) => [number, number, number, number];
 export const shotsession_new: (a: number, b: number, c: number, d: number) => [number, number, number];
 export const shotsession_redo: (a: number) => [number, number, number, number];
 export const shotsession_restoreNoise: (a: number, b: number, c: number) => [number, number, number, number];
 export const shotsession_sample: (a: number, b: number, c: number) => [number, number, number, number];
 export const shotsession_setNoise: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
+export const shotsession_setVisibility: (a: number, b: number, c: number) => [number, number, number, number];
 export const shotsession_snapshot: (a: number) => [number, number, number, number];
 export const shotsession_undo: (a: number) => [number, number, number, number];
 export const shotsession_withLimits: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number];

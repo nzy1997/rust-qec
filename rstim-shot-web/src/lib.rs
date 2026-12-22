@@ -1,21 +1,34 @@
-use rstim::interactive_shot::{
-    EditableShot, ExpansionLimits, NoiseEventId, NoiseOutcome, Pauli, ViewSnapshot,
+use rstim::erasure_model::{
+    DualRailOutcome, DualRailSwsProfile, DualRailSwsSession, DualRailViewSnapshot,
+    preset_dual_rail_parity_circuit,
 };
+use rstim::interactive_shot::{
+    EditableShot, ExpansionLimits, NoiseEventId, NoiseOutcome, Pauli, Qp101TraceView, ViewSnapshot,
+    render_qp101_trace_view,
+};
+use rstim::qp101_svg::SvgVisibility;
 
 mod wasm_bindings;
 
-pub use wasm_bindings::WasmShotSession;
+pub use wasm_bindings::{WasmDualRailSession, WasmShotSession};
 
 /// Target-independent state holder used by both the browser binding and native contract tests.
 pub struct ShotSessionCore {
     shot: EditableShot,
+    visibility: SvgVisibility,
 }
 
 impl ShotSessionCore {
     pub fn open(source: &str, seed: u64, limits: ExpansionLimits) -> Result<Self, String> {
         Ok(Self {
             shot: EditableShot::open(source, limits, seed)?,
+            visibility: SvgVisibility::Private,
         })
+    }
+
+    pub fn set_visibility(&mut self, value: &str) -> Result<(), String> {
+        self.visibility = parse_visibility(value)?;
+        Ok(())
     }
 
     pub fn sample(&mut self, seed: u64) -> Result<(), String> {
@@ -45,7 +58,88 @@ impl ShotSessionCore {
     }
 
     pub fn snapshot(&self) -> Result<ViewSnapshot, String> {
-        self.shot.view_snapshot()
+        self.shot.view_snapshot_with_visibility(self.visibility)
+    }
+}
+
+pub fn render_qp101_trace_core(
+    json_text: &str,
+    visibility: &str,
+) -> Result<Qp101TraceView, String> {
+    render_qp101_trace_view(json_text, parse_visibility(visibility)?)
+}
+
+pub fn preset_dual_rail_circuit_core() -> &'static str {
+    preset_dual_rail_parity_circuit()
+}
+
+/// Target-independent Dual-Rail SWS interactive session for browser WASM and native tests.
+pub struct DualRailSessionCore {
+    session: DualRailSwsSession,
+}
+
+impl DualRailSessionCore {
+    pub fn open(source: &str, profile_json: &str, seed: u64) -> Result<Self, String> {
+        let profile = parse_dual_rail_profile(profile_json)?;
+        Ok(Self {
+            session: DualRailSwsSession::open(source, profile, seed)?,
+        })
+    }
+
+    pub fn sample(&mut self, seed: u64) {
+        self.session.sample(seed);
+    }
+
+    pub fn clear(&mut self, seed: u64) {
+        self.session.clear(seed);
+    }
+
+    pub fn set_override(&mut self, event_id: &str, outcome: &str) -> Result<(), String> {
+        self.session
+            .set_override(event_id, DualRailOutcome::parse(outcome)?)
+    }
+
+    pub fn restore_override(&mut self, event_id: &str) -> Result<(), String> {
+        self.session.restore_override(event_id)
+    }
+
+    pub fn set_profile(&mut self, profile_json: &str) -> Result<(), String> {
+        self.session.set_profile(parse_dual_rail_profile(profile_json)?)
+    }
+
+    pub fn set_visibility(&mut self, value: &str) -> Result<(), String> {
+        self.session.set_visibility(parse_visibility(value)?);
+        Ok(())
+    }
+
+    pub fn undo(&mut self) -> bool {
+        self.session.undo()
+    }
+
+    pub fn redo(&mut self) -> bool {
+        self.session.redo()
+    }
+
+    pub fn snapshot(&self) -> Result<DualRailViewSnapshot, String> {
+        self.session.view_snapshot()
+    }
+}
+
+fn parse_dual_rail_profile(profile_json: &str) -> Result<DualRailSwsProfile, String> {
+    if profile_json.trim().is_empty() {
+        return Ok(DualRailSwsProfile::default());
+    }
+    serde_json::from_str(profile_json)
+        .map_err(|err| format!("invalid Dual-Rail SWS profile JSON: {err}"))
+}
+
+fn parse_visibility(value: &str) -> Result<SvgVisibility, String> {
+    match value.trim().to_ascii_lowercase().as_str() {
+        "private" => Ok(SvgVisibility::Private),
+        "public" => Ok(SvgVisibility::Public),
+        other => Err(format!(
+            "unknown visibility {other:?}; expected private or public"
+        )),
     }
 }
 
@@ -158,5 +252,153 @@ mod tests {
         }
         assert!(parse_outcome("QX").unwrap_err().contains("unknown Pauli"));
         assert!(parse_outcome("invalid").unwrap_err().contains("unknown noise outcome"));
+    }
+
+    #[test]
+    fn visibility_toggle_and_qp101_trace_view_hide_private_truth_in_public_mode() {
+        let mut session = ShotSessionCore::open(
+            "R 0 1\nLOSS(1) 0\nH 0\nCX 0 1\nMRL 0\nM 1\nDETECTOR rec[-2]\n",
+            7,
+            ExpansionLimits::default(),
+        )
+        .unwrap();
+        session.sample(7).unwrap();
+
+        let private_snap = session.snapshot().unwrap();
+        assert!(private_snap.svg.contains("erasure-span-latent"));
+        assert!(private_snap.svg.contains("gate-skipped"));
+
+        session.set_visibility("public").unwrap();
+        let public_snap = session.snapshot().unwrap();
+        assert!(public_snap.svg.contains("backtrack-window"));
+        assert!(!public_snap.svg.contains("erasure-span-latent"));
+        assert!(!public_snap.svg.contains("gate-skipped"));
+
+        let qp101 = r##"{
+          "standard": "QP101-ZY",
+          "version": "1.0",
+          "num_qubits": 2,
+          "operations": [
+            { "type": "gate", "gate": "R", "targets": [0, 1] },
+            { "type": "gate", "gate": "CHECK", "targets": [0], "annotations": [{
+              "kind": "marker",
+              "target_slots": [0],
+              "label": "FP!",
+              "tags": ["sample-trace", "erasure-herald", "false_positive"],
+              "context": {
+                "annotation_kind": "erasure_herald",
+                "classification": "false_positive",
+                "public_flag": true,
+                "private_erased": false,
+                "public_label": "FLAG"
+              }
+            }] }
+          ],
+          "extensions": {
+            "delayed_erasure": {
+              "version": "1.0",
+              "platform": "dual_rail_sws",
+              "model_label": "Dual-Rail SWS",
+              "spans": [],
+              "backtrack_windows": [{
+                "id": "bw0",
+                "qubit": 0,
+                "window_start_op_path": [0],
+                "herald_op_path": [1]
+              }]
+            }
+          }
+        }"##;
+        let priv_view = render_qp101_trace_core(qp101, "private").unwrap();
+        assert!(priv_view.svg.contains(">FP!</text>"));
+        let pub_view = render_qp101_trace_core(qp101, "public").unwrap();
+        assert!(pub_view.svg.contains(">FLAG</text>"));
+        assert!(!pub_view.svg.contains(">FP!</text>"));
+        assert!(pub_view.svg.contains("backtrack-window"));
+    }
+
+    #[test]
+    fn dual_rail_session_core_supports_overrides_profile_switch_and_visibility() {
+        let mut session = DualRailSessionCore::open(
+            preset_dual_rail_circuit_core(),
+            r#"{"check_policy":"round","feedback_delay_ticks":1,"partner_noise":true}"#,
+            7,
+        )
+        .unwrap();
+        let initial = session.snapshot().unwrap();
+        let cz_event = initial
+            .events
+            .iter()
+            .find(|e| {
+                e.kind == rstim::erasure_model::DualRailSiteKind::Erasure2 && e.qubits == vec![2, 0]
+            })
+            .unwrap()
+            .id
+            .clone();
+        session.set_override(&cz_event, "control_loss").unwrap();
+        let priv_snap = session.snapshot().unwrap();
+        assert!(priv_snap.svg.contains("data-dual-rail-event-id"));
+        assert!(priv_snap.svg.contains("erasure-channel-node is-triggered"));
+        assert!(priv_snap.svg.contains("erasure-spread-line"));
+        assert!(priv_snap.svg.contains("check-meter-arc"));
+        assert!(priv_snap.svg.contains("classical-feedback-link"));
+        assert!(priv_snap.svg.contains("partner-noise-ring"));
+        assert!(priv_snap.svg.contains(">absorbed</text>"));
+        assert_eq!(priv_snap.spread_gate_count, 1);
+
+        let spread_event = priv_snap
+            .events
+            .iter()
+            .find(|e| e.kind == rstim::erasure_model::DualRailSiteKind::GuSpread)
+            .unwrap()
+            .id
+            .clone();
+        session.set_override(&spread_event, "x").unwrap();
+        assert!(session.snapshot().unwrap().svg.contains("I/2-&gt;X</text>"));
+
+        session.set_visibility("public").unwrap();
+        let pub_snap = session.snapshot().unwrap();
+        assert!(pub_snap.svg.contains("backtrack-window"));
+        assert!(!pub_snap.svg.contains("erasure-spread-line"));
+
+        assert!(session.undo());
+        assert!(session.redo());
+
+        // Joint 2-qubit BothLoss, 1-qubit ERASURE1, and DEPOLARIZE1 Pauli overrides
+        session.set_visibility("private").unwrap();
+        session.set_override(&cz_event, "both_loss").unwrap();
+        let both_snap = session.snapshot().unwrap();
+        assert!(both_snap.svg.contains("erasure-channel-pair is-joint"));
+
+        let dep1_q1 = both_snap
+            .events
+            .iter()
+            .find(|e| {
+                e.kind == rstim::erasure_model::DualRailSiteKind::Depolarize1
+                    && e.qubits == vec![1]
+            })
+            .unwrap()
+            .id
+            .clone();
+        session.set_override(&dep1_q1, "x").unwrap();
+        assert!(session.snapshot().unwrap().svg.contains(">X</text>"));
+
+        let e1_event = both_snap
+            .events
+            .iter()
+            .find(|e| {
+                e.kind == rstim::erasure_model::DualRailSiteKind::Erasure1 && e.qubits == vec![1]
+            })
+            .unwrap()
+            .id
+            .clone();
+        session.set_override(&e1_event, "single_loss").unwrap();
+        let e1_snap = session.snapshot().unwrap();
+        assert_eq!(e1_snap.spread_gate_count, 0); // both q2 and q1 erased at CZ(2,1)
+
+        session
+            .set_profile(r#"{"check_policy":"twice","feedback_delay_ticks":0}"#)
+            .unwrap();
+        assert_eq!(session.snapshot().unwrap().spread_gate_count, 0);
     }
 }
