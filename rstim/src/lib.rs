@@ -12,6 +12,7 @@ mod loss_sampler;
 pub mod recorder;
 pub mod parser;
 pub mod executor;
+pub mod erasure_model;
 pub mod interactive_shot;
 pub mod data_path;
 pub mod sim;

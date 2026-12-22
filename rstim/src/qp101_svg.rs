@@ -1,9 +1,18 @@
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 
 use crate::interactive_shot::{CircuitDigest, NoiseEventId, NoiseSiteId};
 use crate::qp101::{
-    Qp101Annotation, Qp101Display, Qp101Document, Qp101Operation, Qp101PauliBasis, Qp101TargetRef,
+    DelayedErasureExtension, Qp101Annotation, Qp101Display, Qp101Document, Qp101Operation,
+    Qp101PauliBasis, Qp101TargetRef, parse_delayed_erasure_extension,
 };
+use crate::sample_trace::{BacktrackWindow, ErasureSpan, ErasureSpanPhase, FeedbackLink};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum SvgVisibility {
+    #[default]
+    Private,
+    Public,
+}
 
 const LEFT_MARGIN: i32 = 56;
 const RIGHT_MARGIN: i32 = 24;
@@ -82,6 +91,32 @@ struct RenderState {
     next_observable_sequence: usize,
     seen_observables: HashSet<u32>,
     interaction_digest: Option<CircuitDigest>,
+    visibility: SvgVisibility,
+    op_x: BTreeMap<(Vec<usize>, Vec<u64>, Option<usize>), (i32, i32)>,
+    max_x: i32,
+}
+
+impl RenderState {
+    fn record_op_x(&mut self, op_path: &[usize], repeat_iterations: &[u64], lane: Option<usize>, x: i32) {
+        self.max_x = self.max_x.max(x);
+        for key_lane in [lane, None] {
+            let key = (op_path.to_vec(), repeat_iterations.to_vec(), key_lane);
+            self.op_x
+                .entry(key)
+                .and_modify(|(min_x, max_x)| {
+                    *min_x = (*min_x).min(x);
+                    *max_x = (*max_x).max(x);
+                })
+                .or_insert((x, x));
+        }
+    }
+
+    fn lookup_op_x(&self, op_path: &[usize], repeat_iterations: &[u64], lane: usize) -> Option<(i32, i32)> {
+        self.op_x
+            .get(&(op_path.to_vec(), repeat_iterations.to_vec(), Some(lane)))
+            .or_else(|| self.op_x.get(&(op_path.to_vec(), repeat_iterations.to_vec(), None)))
+            .copied()
+    }
 }
 
 struct OperationLayerEntry<'a> {
@@ -132,11 +167,16 @@ enum LayerItem<'a> {
         gate: &'a str,
         control_lane: usize,
         target_lane: usize,
+        control_slot: usize,
+        target_slot: usize,
         annotations: Vec<&'a Qp101Annotation>,
     },
     SwapPair {
         lane_a: usize,
         lane_b: usize,
+        slot_a: usize,
+        slot_b: usize,
+        annotations: Vec<&'a Qp101Annotation>,
     },
     NoiseBox {
         gate: &'a str,
@@ -185,7 +225,7 @@ impl LayerItem<'_> {
                 min: (*control_lane).min(*target_lane),
                 max: (*control_lane).max(*target_lane),
             }),
-            LayerItem::SwapPair { lane_a, lane_b } => Ok(LaneSpan {
+            LayerItem::SwapPair { lane_a, lane_b, .. } => Ok(LaneSpan {
                 min: (*lane_a).min(*lane_b),
                 max: (*lane_a).max(*lane_b),
             }),
@@ -203,32 +243,51 @@ impl LayerItem<'_> {
 }
 
 pub fn render_svg(doc: &Qp101Document) -> Result<String, String> {
-    render_svg_internal(doc, None)
+    render_svg_internal(doc, None, SvgVisibility::Private)
+}
+
+pub fn render_svg_with_visibility(
+    doc: &Qp101Document,
+    visibility: SvgVisibility,
+) -> Result<String, String> {
+    render_svg_internal(doc, None, visibility)
 }
 
 pub fn render_svg_interactive(
     doc: &Qp101Document,
     circuit_digest: CircuitDigest,
 ) -> Result<String, String> {
-    render_svg_internal(doc, Some(circuit_digest))
+    render_svg_internal(doc, Some(circuit_digest), SvgVisibility::Private)
+}
+
+pub fn render_svg_interactive_with_visibility(
+    doc: &Qp101Document,
+    circuit_digest: CircuitDigest,
+    visibility: SvgVisibility,
+) -> Result<String, String> {
+    render_svg_internal(doc, Some(circuit_digest), visibility)
 }
 
 fn render_svg_internal(
     doc: &Qp101Document,
     interaction_digest: Option<CircuitDigest>,
+    visibility: SvgVisibility,
 ) -> Result<String, String> {
     if doc.num_qubits == 0 {
         return Err("cannot render QP101 SVG with num_qubits = 0".to_string());
     }
 
+    let delayed = parse_delayed_erasure_extension(doc);
     let visible_columns = count_visible_columns(&doc.operations, doc.num_qubits)?.max(1);
     let width = LEFT_MARGIN + RIGHT_MARGIN + (visible_columns as i32 + 1) * COLUMN_GAP;
-    let top_reserve = repeat_label_top_reserve(&doc.operations);
+    let top_reserve = repeat_label_top_reserve(&doc.operations)
+        .max(delayed_erasure_top_reserve(delayed.as_ref()));
     let height = svg_height(doc)? + top_reserve;
     let mut out = String::new();
 
     out.push_str(&format!(
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{width}\" height=\"{height}\" viewBox=\"0 0 {width} {height}\">\n"
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{width}\" height=\"{height}\" viewBox=\"0 0 {width} {height}\" data-visibility=\"{}\">\n",
+        visibility_token(visibility)
     ));
     out.push_str(
         "<g class=\"qp101-svg\" fill=\"none\" font-family=\"monospace\" font-size=\"14\">\n",
@@ -237,6 +296,7 @@ fn render_svg_internal(
     let mut column = 0usize;
     let mut state = RenderState {
         interaction_digest,
+        visibility,
         ..RenderState::default()
     };
     render_operations(
@@ -254,10 +314,24 @@ fn render_svg_internal(
         ));
     }
     render_repeat_backgrounds(&mut out, &state.repeat_groups, doc.num_qubits);
-    render_wires(&mut out, doc.num_qubits, width);
+    render_wires(
+        &mut out,
+        doc.num_qubits,
+        width,
+        delayed.as_ref().map(|ext| &ext.qubit_labels),
+    );
+    if let Some(ext) = delayed.as_ref() {
+        render_delayed_erasure_backgrounds(&mut out, ext, &state, width);
+    }
     out.push_str(&operation_out);
+    if let Some(ext) = delayed.as_ref() {
+        render_feedback_links(&mut out, ext, &state);
+    }
     if top_reserve > 0 {
         out.push_str("</g>\n");
+    }
+    if let Some(ext) = delayed.as_ref() {
+        render_delayed_erasure_header(&mut out, ext, visibility);
     }
     render_repeat_labels(&mut out, &state.repeat_groups, doc.num_qubits, top_reserve);
     out.push_str("</g>\n</svg>\n");
@@ -269,6 +343,14 @@ fn repeat_label_top_reserve(ops: &[Qp101Operation]) -> i32 {
         .iter()
         .any(|op| matches!(op, Qp101Operation::Repeat { .. }))
     {
+        REPEAT_LABEL_TOP_RESERVE
+    } else {
+        0
+    }
+}
+
+fn delayed_erasure_top_reserve(delayed: Option<&DelayedErasureExtension>) -> i32 {
+    if delayed.is_some_and(|ext| ext.feedback_links.iter().any(|link| link.qubit == 0)) {
         REPEAT_LABEL_TOP_RESERVE
     } else {
         0
@@ -622,18 +704,287 @@ fn update_max_baseline(max_baseline: &mut Option<i32>, baseline: i32) {
     *max_baseline = Some(max_baseline.map_or(baseline, |current| current.max(baseline)));
 }
 
-fn render_wires(out: &mut String, num_qubits: usize, width: i32) {
+fn render_wires(
+    out: &mut String,
+    num_qubits: usize,
+    width: i32,
+    qubit_labels: Option<&BTreeMap<String, String>>,
+) {
     for q in 0..num_qubits {
         let y = lane_y(q);
+        let default_label = format!("q{q}");
+        let label = qubit_labels
+            .and_then(|labels| labels.get(&q.to_string()))
+            .map(String::as_str)
+            .unwrap_or(&default_label);
         out.push_str(&format!(
-            "<text x=\"8\" y=\"{}\" fill=\"#20252d\" dominant-baseline=\"middle\">q{q}</text>\n",
-            y
+            "<text x=\"8\" y=\"{}\" fill=\"#20252d\" dominant-baseline=\"middle\">{}</text>\n",
+            y,
+            escape_xml(label)
         ));
         out.push_str(&format!(
             "<line class=\"wire\" x1=\"{LEFT_MARGIN}\" y1=\"{y}\" x2=\"{}\" y2=\"{y}\" stroke=\"#667085\" stroke-width=\"1\" />\n",
             width - RIGHT_MARGIN
         ));
     }
+}
+
+fn visibility_token(visibility: SvgVisibility) -> &'static str {
+    match visibility {
+        SvgVisibility::Private => "private",
+        SvgVisibility::Public => "public",
+    }
+}
+
+fn render_delayed_erasure_header(
+    out: &mut String,
+    ext: &DelayedErasureExtension,
+    visibility: SvgVisibility,
+) {
+    let view_label = match visibility {
+        SvgVisibility::Private => "Private Truth View",
+        SvgVisibility::Public => "Public Decoder View",
+    };
+    let header_text = match ext.model_label.as_deref() {
+        Some(model) if !model.is_empty() => format!("{model} · {view_label}"),
+        _ => view_label.to_string(),
+    };
+    let fill = match visibility {
+        SvgVisibility::Private => "#991b1b",
+        SvgVisibility::Public => "#0369a1",
+    };
+    out.push_str(&format!(
+        "<text class=\"diagram-subtitle\" x=\"{LEFT_MARGIN}\" y=\"16\" fill=\"{fill}\" font-size=\"11\" font-weight=\"600\" data-visibility=\"{}\">{}</text>\n",
+        visibility_token(visibility),
+        escape_xml(&header_text)
+    ));
+}
+
+fn render_delayed_erasure_backgrounds(
+    out: &mut String,
+    ext: &DelayedErasureExtension,
+    state: &RenderState,
+    width: i32,
+) {
+    match state.visibility {
+        SvgVisibility::Private => {
+            for span in &ext.spans {
+                render_erasure_span(out, span, state, width);
+            }
+        }
+        SvgVisibility::Public => {
+            for window in &ext.backtrack_windows {
+                render_backtrack_window(out, window, state);
+            }
+        }
+    }
+}
+
+fn render_erasure_span(
+    out: &mut String,
+    span: &ErasureSpan,
+    state: &RenderState,
+    width: i32,
+) {
+    let lane = span.qubit as usize;
+    let Some((start_min, _)) = state.lookup_op_x(
+        &span.start_op_path,
+        &span.start_repeat_iterations,
+        lane,
+    ) else {
+        return;
+    };
+    let end_max = span
+        .end_op_path
+        .as_deref()
+        .and_then(|end_path| state.lookup_op_x(end_path, &span.end_repeat_iterations, lane))
+        .map(|(_, max_x)| max_x)
+        .unwrap_or_else(|| (width - RIGHT_MARGIN - 8).max(start_min + GATE_WIDTH / 2));
+    let x1 = start_min - GATE_WIDTH / 2 - 4;
+    let x2 = (end_max + GATE_WIDTH / 2 + 4).max(x1 + GATE_WIDTH);
+    let y = lane_y(lane);
+    let band_height = 36;
+    let top = y - band_height / 2;
+    let (phase_class, fill, fill_opacity, stroke, dash) = match span.phase {
+        ErasureSpanPhase::Latent => ("erasure-span-latent", "#fee2e2", "0.70", "#dc2626", ""),
+        ErasureSpanPhase::PendingRecovery => (
+            "erasure-span-pending",
+            "#fef3c7",
+            "0.78",
+            "#d97706",
+            " stroke-dasharray=\"5 3\"",
+        ),
+    };
+    out.push_str(&format!(
+        "<g class=\"erasure-span {phase_class}\" data-span-id=\"{}\" data-defect-kind=\"{}\" data-qubit=\"{}\" data-visibility=\"private\">\n",
+        escape_xml(&span.id),
+        escape_xml(&span.defect_kind),
+        span.qubit,
+    ));
+    out.push_str(&format!(
+        "<rect x=\"{x1}\" y=\"{top}\" width=\"{}\" height=\"{band_height}\" rx=\"6\" ry=\"6\" fill=\"{fill}\" fill-opacity=\"{fill_opacity}\" stroke=\"{stroke}\" stroke-width=\"1.2\"{dash} />\n",
+        x2 - x1
+    ));
+    if let Some(label) = span.label.as_deref()
+        && x2 - x1 >= 48
+    {
+        let label_x = x1 + 6;
+        let label_y = top + band_height + 10;
+        out.push_str(&format!(
+            "<text class=\"erasure-span-label\" x=\"{label_x}\" y=\"{label_y}\" fill=\"{stroke}\" text-anchor=\"start\" font-size=\"10\">{}</text>\n",
+            escape_xml(label)
+        ));
+    }
+    out.push_str("</g>\n");
+}
+
+fn render_backtrack_window(
+    out: &mut String,
+    window: &BacktrackWindow,
+    state: &RenderState,
+) {
+    let lane = window.qubit as usize;
+    let Some((start_min, _)) = state.lookup_op_x(
+        &window.window_start_op_path,
+        &window.window_start_repeat_iterations,
+        lane,
+    ) else {
+        return;
+    };
+    let Some((_, end_max)) = state.lookup_op_x(
+        &window.herald_op_path,
+        &window.herald_repeat_iterations,
+        lane,
+    ) else {
+        return;
+    };
+    let x1 = start_min - GATE_WIDTH / 2 - 4;
+    let x2 = (end_max + GATE_WIDTH / 2 + 4).max(x1 + GATE_WIDTH);
+    let y = lane_y(lane);
+    let band_height = 40;
+    let top = y - band_height / 2;
+    out.push_str(&format!(
+        "<g class=\"backtrack-window\" data-window-id=\"{}\" data-qubit=\"{}\" data-visibility=\"public\">\n",
+        escape_xml(&window.id),
+        window.qubit,
+    ));
+    out.push_str(&format!(
+        "<rect x=\"{x1}\" y=\"{top}\" width=\"{}\" height=\"{band_height}\" rx=\"6\" ry=\"6\" fill=\"#e0f2fe\" fill-opacity=\"0.68\" stroke=\"#0284c7\" stroke-width=\"1.2\" stroke-dasharray=\"5 3\" />\n",
+        x2 - x1
+    ));
+    if let Some(label) = window.label.as_deref()
+        && x2 - x1 >= 48
+    {
+        let label_x = x1 + 6;
+        let label_y = top + band_height + 10;
+        out.push_str(&format!(
+            "<text class=\"backtrack-window-label\" x=\"{label_x}\" y=\"{label_y}\" fill=\"#0369a1\" text-anchor=\"start\" font-size=\"10\">{}</text>\n",
+            escape_xml(label)
+        ));
+    }
+    out.push_str("</g>\n");
+}
+
+fn render_feedback_links(out: &mut String, ext: &DelayedErasureExtension, state: &RenderState) {
+    for link in &ext.feedback_links {
+        render_feedback_link(out, link, state);
+    }
+}
+
+fn render_feedback_link(out: &mut String, link: &FeedbackLink, state: &RenderState) {
+    let lane = link.qubit as usize;
+    let Some((chk_x, _)) = state.lookup_op_x(
+        &link.check_op_path,
+        &link.check_repeat_iterations,
+        lane,
+    ) else {
+        return;
+    };
+    let Some((rec_x, _)) = state.lookup_op_x(
+        &link.recovery_op_path,
+        &link.recovery_repeat_iterations,
+        lane,
+    ) else {
+        return;
+    };
+    if rec_x <= chk_x {
+        return;
+    }
+    let y_gate_top = lane_y(lane) - GATE_HEIGHT / 2;
+    let arch_y = y_gate_top - 22;
+    let color = match (state.visibility, link.is_false_positive) {
+        (SvgVisibility::Private, true) => "#d97706",
+        (SvgVisibility::Private, false) => "#7c3aed",
+        (SvgVisibility::Public, _) => "#0284c7",
+    };
+    let causal_attr = if state.visibility == SvgVisibility::Private {
+        link.span_id
+            .as_deref()
+            .map(|id| format!(" data-span-id=\"{}\"", escape_xml(id)))
+            .unwrap_or_default()
+    } else {
+        String::new()
+    };
+    out.push_str(&format!(
+        "<g class=\"classical-feedback-link\" data-feedback-id=\"{}\"{causal_attr} data-qubit=\"{}\">\n",
+        escape_xml(&link.id),
+        link.qubit
+    ));
+    // Classical double-line stepped wire (two parallel paths 2px apart)
+    // Exit from CHECK's top-right shoulder so centered TP/FP!/FLAG labels stay unobstructed.
+    let start_x = chk_x + 17;
+    let x1_in = start_x + 1;
+    let x1_out = start_x - 1;
+    let x2_in = rec_x - 1;
+    let x2_out = rec_x + 1;
+    out.push_str(&format!(
+        "<path d=\"M {x1_out} {y_gate_top} L {x1_out} {} L {x2_out} {} L {x2_out} {}\" stroke=\"{color}\" stroke-width=\"1.1\" fill=\"none\" />\n",
+        arch_y - 1,
+        arch_y - 1,
+        y_gate_top - 4
+    ));
+    out.push_str(&format!(
+        "<path d=\"M {x1_in} {y_gate_top} L {x1_in} {} L {x2_in} {} L {x2_in} {}\" stroke=\"{color}\" stroke-width=\"1.1\" fill=\"none\" />\n",
+        arch_y + 1,
+        arch_y + 1,
+        y_gate_top - 4
+    ));
+    // Arrowhead into the top center of REPREPARE
+    out.push_str(&format!(
+        "<polygon points=\"{},{y_gate_top} {},{} {},{}\" fill=\"{color}\" />\n",
+        rec_x,
+        rec_x - 4,
+        y_gate_top - 6,
+        rec_x + 4,
+        y_gate_top - 6
+    ));
+    let label_text = match state.visibility {
+        SvgVisibility::Public => {
+            if link.delay_ticks > 0 {
+                format!("+{}t", link.delay_ticks)
+            } else {
+                String::new()
+            }
+        }
+        SvgVisibility::Private => link.label.clone().unwrap_or_else(|| {
+            if link.is_false_positive {
+                "FP->I/2".to_string()
+            } else if link.delay_ticks > 0 {
+                format!("+{}t", link.delay_ticks)
+            } else {
+                String::new()
+            }
+        }),
+    };
+    if !label_text.is_empty() {
+        let mid_x = (start_x + rec_x) / 2;
+        out.push_str(&format!(
+            "<text class=\"feedback-link-label\" x=\"{mid_x}\" y=\"{}\" fill=\"{color}\" text-anchor=\"middle\" font-size=\"10\">{}</text>\n",
+            arch_y - 4,
+            escape_xml(&label_text)
+        ));
+    }
+    out.push_str("</g>\n");
 }
 
 fn render_operations<'a>(
@@ -655,7 +1006,9 @@ fn render_operations<'a>(
             Qp101Operation::Tick { annotations } => {
                 flush_operation_layer(out, &mut layer, num_qubits, column, state)?;
                 flush_source_layer(out, &mut source_layer, num_qubits, column, state)?;
-                render_tick(out, x_for_column(*column), num_qubits, annotations);
+                let x = x_for_column(*column);
+                state.record_op_x(&op_path, repeat_iterations, None, x);
+                render_tick(out, x, num_qubits, annotations);
                 *column += 1;
             }
             Qp101Operation::Gate { .. } | Qp101Operation::Noise { .. } => {
@@ -757,13 +1110,11 @@ fn flush_operation_layer(
                 column_spans.push(Vec::new());
             }
             column_spans[assigned_column].push(span);
-            render_layer_item(
-                out,
-                x_for_column(*column + assigned_column),
-                num_qubits,
-                &item,
-                state,
-            )?;
+            let item_x = x_for_column(*column + assigned_column);
+            for lane in span.min..=span.max {
+                state.record_op_x(&entry.op_path, &entry.repeat_iterations, Some(lane), item_x);
+            }
+            render_layer_item(out, item_x, num_qubits, &item, state)?;
             placements.push((span, assigned_column));
         }
         for (span, assigned_column) in placements {
@@ -796,6 +1147,7 @@ fn flush_source_layer(
             first_non_conflicting_column_with_width(&column_spans, span, item.column_span);
         reserve_column_span(&mut column_spans, assigned_column, item.column_span, span);
         let x = x_for_column(*column + assigned_column);
+        state.record_op_x(&entry.op_path, &entry.repeat_iterations, Some(item.lane), x);
         render_source_operation(
             out,
             x,
@@ -1000,15 +1352,18 @@ fn operation_layer_items<'a>(
                     .into_iter()
                     .enumerate()
                     .map(|(pair_index, (control_lane, target_lane))| {
-                        let slots = if controls.is_empty() {
-                            vec![pair_index * 2, pair_index * 2 + 1]
+                        let (control_slot, target_slot, slots) = if controls.is_empty() {
+                            let s = pair_index * 2;
+                            (s, s + 1, vec![s, s + 1])
                         } else {
-                            vec![pair_index]
+                            (pair_index, pair_index, vec![pair_index])
                         };
                         LayerItem::ControlledPair {
                             gate,
                             control_lane,
                             target_lane,
+                            control_slot,
+                            target_slot,
                             annotations: annotations_for_target_slots(
                                 annotations,
                                 &slots,
@@ -1021,11 +1376,32 @@ fn operation_layer_items<'a>(
                     .collect());
             }
         }
-        Qp101Operation::Gate { gate, targets, .. } if gate == "SWAP" => {
+        Qp101Operation::Gate {
+            gate,
+            targets,
+            annotations,
+            ..
+        } if gate == "SWAP" => {
             if let Some(pairs) = target_pairs(targets, num_qubits, gate)? {
                 return Ok(pairs
                     .into_iter()
-                    .map(|(lane_a, lane_b)| LayerItem::SwapPair { lane_a, lane_b })
+                    .enumerate()
+                    .map(|(pair_index, (lane_a, lane_b))| {
+                        let first_slot = pair_index * 2;
+                        LayerItem::SwapPair {
+                            lane_a,
+                            lane_b,
+                            slot_a: first_slot,
+                            slot_b: first_slot + 1,
+                            annotations: annotations_for_target_slots(
+                                annotations,
+                                &[first_slot, first_slot + 1],
+                                pair_index == 0,
+                                &entry.repeat_iterations,
+                                interaction_digest.is_some(),
+                            ),
+                        }
+                    })
                     .collect());
             }
         }
@@ -1290,18 +1666,40 @@ fn render_layer_item(
             gate,
             control_lane,
             target_lane,
+            control_slot,
+            target_slot,
             annotations,
         } => {
-            render_controlled_pair(out, x, *control_lane, *target_lane, gate);
-            let lanes = [
-                (*control_lane).min(*target_lane),
-                (*control_lane).max(*target_lane),
-            ];
-            render_annotation_refs_with_line_offset(out, x, &lanes, annotations, 0);
+            render_controlled_pair_with_annotations(
+                out,
+                x,
+                *control_lane,
+                *target_lane,
+                *control_slot,
+                *target_slot,
+                gate,
+                annotations,
+                state.visibility,
+            );
             Ok(())
         }
-        LayerItem::SwapPair { lane_a, lane_b } => {
-            render_swap_pair(out, x, *lane_a, *lane_b);
+        LayerItem::SwapPair {
+            lane_a,
+            lane_b,
+            slot_a,
+            slot_b,
+            annotations,
+        } => {
+            render_swap_pair_with_annotations(
+                out,
+                x,
+                *lane_a,
+                *lane_b,
+                *slot_a,
+                *slot_b,
+                annotations,
+                state.visibility,
+            );
             Ok(())
         }
         LayerItem::NoiseBox {
@@ -1311,14 +1709,16 @@ fn render_layer_item(
             annotations,
             interaction,
         } => {
+            let visible_annotations = visible_annotation_refs(annotations, state.visibility);
             render_known_noise_box(
                 out,
                 x,
                 gate,
                 params,
                 *lane,
-                annotations,
+                &visible_annotations,
                 interaction.as_ref(),
+                state.visibility,
             );
             Ok(())
         }
@@ -1330,6 +1730,7 @@ fn render_layer_item(
             annotations,
             interaction,
         } => {
+            let visible_annotations = visible_annotation_refs(annotations, state.visibility);
             render_known_noise_pair(
                 out,
                 x,
@@ -1337,8 +1738,9 @@ fn render_layer_item(
                 params,
                 *lane_a,
                 *lane_b,
-                annotations,
+                &visible_annotations,
                 interaction.as_ref(),
+                state.visibility,
             );
             Ok(())
         }
@@ -1446,16 +1848,53 @@ fn render_known_noise_box(
     lane: usize,
     annotations: &[&Qp101Annotation],
     interaction: Option<&NoiseInteraction>,
+    visibility: SvgVisibility,
 ) {
-    render_noise_interaction_start(out, gate, interaction);
-    render_noise_box(out, x, lane_y(lane), noise_label(gate));
+    let dual_rail_target = annotations
+        .iter()
+        .copied()
+        .find(|a| a.kind == "interactive_target")
+        .and_then(|a| a.label.as_deref());
+    if let Some(dr_id) = dual_rail_target {
+        out.push_str(&format!(
+            "<g class=\"noise-site dual-rail-site\" data-dual-rail-event-id=\"{}\" tabindex=\"0\" role=\"button\" aria-label=\"Edit {} erasure site\">\n",
+            escape_xml(dr_id),
+            escape_xml(gate)
+        ));
+    } else {
+        render_noise_interaction_start(out, gate, interaction);
+    }
+    if is_erasure_channel_gate(gate) {
+        let active_anno = annotations
+            .iter()
+            .copied()
+            .find(|a| is_sample_annotation(a));
+        render_erasure_diamond(out, x, lane_y(lane), active_anno, visibility);
+    } else if visibility == SvgVisibility::Private
+        && annotations.iter().any(|a| a.tags.iter().any(|t| t == "absorbed"))
+    {
+        render_noise_box_absorbed(out, x, lane_y(lane), noise_label(gate));
+    } else {
+        render_noise_box(out, x, lane_y(lane), noise_label(gate));
+    }
     let mut below_line_offset = 0usize;
     if let Some(note) = noise_param_note(params) {
         render_param_note(out, x, &[lane], &note, below_line_offset);
         below_line_offset += 1;
     }
-    render_annotation_refs_with_line_offset(out, x, &[lane], annotations, below_line_offset);
-    render_noise_interaction_end(out, interaction);
+    render_annotation_refs_with_line_offset_vis(
+        out,
+        x,
+        &[lane],
+        annotations,
+        below_line_offset,
+        visibility,
+    );
+    if dual_rail_target.is_some() {
+        out.push_str("</g>\n");
+    } else {
+        render_noise_interaction_end(out, interaction);
+    }
 }
 
 fn render_known_noise_pair(
@@ -1467,9 +1906,39 @@ fn render_known_noise_pair(
     lane_b: usize,
     annotations: &[&Qp101Annotation],
     interaction: Option<&NoiseInteraction>,
+    visibility: SvgVisibility,
 ) {
-    render_noise_interaction_start(out, gate, interaction);
-    render_noise_pair(out, x, lane_a, lane_b, noise_label(gate));
+    let dual_rail_target = annotations
+        .iter()
+        .copied()
+        .find(|a| a.kind == "interactive_target")
+        .and_then(|a| a.label.as_deref());
+    if let Some(dr_id) = dual_rail_target {
+        out.push_str(&format!(
+            "<g class=\"noise-site dual-rail-site\" data-dual-rail-event-id=\"{}\" tabindex=\"0\" role=\"button\" aria-label=\"Edit {} erasure site\">\n",
+            escape_xml(dr_id),
+            escape_xml(gate)
+        ));
+    } else {
+        render_noise_interaction_start(out, gate, interaction);
+    }
+    if is_erasure_channel_gate(gate) {
+        let a_active = annotations
+            .iter()
+            .copied()
+            .find(|a| is_sample_annotation(a) && (a.target_slots.is_empty() || a.target_slots.contains(&0)));
+        let b_active = annotations
+            .iter()
+            .copied()
+            .find(|a| is_sample_annotation(a) && a.target_slots.contains(&1));
+        render_erasure_diamond_pair(out, x, lane_a, lane_b, a_active, b_active, visibility);
+    } else if visibility == SvgVisibility::Private
+        && annotations.iter().any(|a| a.tags.iter().any(|t| t == "absorbed"))
+    {
+        render_noise_pair_absorbed(out, x, lane_a, lane_b, noise_label(gate));
+    } else {
+        render_noise_pair(out, x, lane_a, lane_b, noise_label(gate));
+    }
     let upper_lane = lane_a.min(lane_b);
     let lower_lane = lane_a.max(lane_b);
     let mut below_line_offset = 0usize;
@@ -1477,15 +1946,109 @@ fn render_known_noise_pair(
         render_param_note(out, x, &[lower_lane], &note, below_line_offset);
         below_line_offset += 1;
     }
-    render_sample_annotation_refs(out, x, &[upper_lane], annotations);
-    render_below_annotation_refs_with_line_offset(
+    if is_erasure_channel_gate(gate) {
+        let a_annos: Vec<&Qp101Annotation> = annotations
+            .iter()
+            .copied()
+            .filter(|a| a.target_slots.contains(&0) && !a.target_slots.contains(&1))
+            .collect();
+        let b_annos: Vec<&Qp101Annotation> = annotations
+            .iter()
+            .copied()
+            .filter(|a| a.target_slots.contains(&1) && !a.target_slots.contains(&0))
+            .collect();
+        let shared: Vec<&Qp101Annotation> = annotations
+            .iter()
+            .copied()
+            .filter(|a| a.target_slots.is_empty() || (a.target_slots.contains(&0) && a.target_slots.contains(&1)))
+            .collect();
+        if !a_annos.is_empty() {
+            render_sample_annotation_refs_vis(out, x, &[lane_a], &a_annos, visibility);
+        }
+        if !b_annos.is_empty() {
+            render_sample_annotation_refs_vis(out, x, &[lane_b], &b_annos, visibility);
+        }
+        if !shared.is_empty() {
+            render_sample_annotation_refs_vis(out, x, &[upper_lane], &shared, visibility);
+        }
+    } else {
+        render_sample_annotation_refs_vis(out, x, &[upper_lane], annotations, visibility);
+    }
+    render_below_annotation_refs_with_line_offset_vis(
         out,
         x,
         &[lower_lane],
         annotations,
         below_line_offset,
+        visibility,
     );
-    render_noise_interaction_end(out, interaction);
+    if dual_rail_target.is_some() {
+        out.push_str("</g>\n");
+    } else {
+        render_noise_interaction_end(out, interaction);
+    }
+}
+
+fn is_erasure_channel_gate(gate: &str) -> bool {
+    matches!(
+        gate,
+        "ERASURE1" | "ERASURE2" | "IDLE_LOSS" | "ERASURE_SITE" | "POST_CZ_LOSS" | "CZ_ERASURE"
+    )
+}
+
+fn render_erasure_diamond(
+    out: &mut String,
+    x: i32,
+    y: i32,
+    active_anno: Option<&Qp101Annotation>,
+    visibility: SvgVisibility,
+) {
+    let triggered = visibility == SvgVisibility::Private && active_anno.is_some();
+    let r = 13;
+    let points = format!("{x},{} {},{y} {x},{} {},{y}", y - r, x + r, y + r, x - r);
+    let span_attr = active_anno.map(span_id_attr).unwrap_or_default();
+    if triggered {
+        out.push_str(&format!(
+            "<polygon class=\"erasure-channel-node is-triggered\" points=\"{points}\" fill=\"#fee2e2\" stroke=\"#dc2626\" stroke-width=\"1.8\"{span_attr} />\n"
+        ));
+        out.push_str(&format!(
+            "<text x=\"{x}\" y=\"{y}\" fill=\"#991b1b\" text-anchor=\"middle\" dominant-baseline=\"middle\" font-size=\"10\" font-weight=\"700\">E</text>\n"
+        ));
+    } else {
+        out.push_str(&format!(
+            "<polygon class=\"erasure-channel-node\" points=\"{points}\" fill=\"#fffbeb\" stroke=\"#d97706\" stroke-width=\"1.2\" stroke-dasharray=\"2 2\" />\n"
+        ));
+        out.push_str(&format!(
+            "<text x=\"{x}\" y=\"{y}\" fill=\"#b45309\" text-anchor=\"middle\" dominant-baseline=\"middle\" font-size=\"10\">E</text>\n"
+        ));
+    }
+}
+
+fn render_erasure_diamond_pair(
+    out: &mut String,
+    x: i32,
+    lane_a: usize,
+    lane_b: usize,
+    a_active: Option<&Qp101Annotation>,
+    b_active: Option<&Qp101Annotation>,
+    visibility: SvgVisibility,
+) {
+    let y1 = lane_y(lane_a);
+    let y2 = lane_y(lane_b);
+    let both_active = visibility == SvgVisibility::Private && a_active.is_some() && b_active.is_some();
+    let any_active = visibility == SvgVisibility::Private && (a_active.is_some() || b_active.is_some());
+    if both_active {
+        out.push_str(&format!(
+            "<line class=\"erasure-channel-pair is-joint\" x1=\"{x}\" y1=\"{y1}\" x2=\"{x}\" y2=\"{y2}\" stroke=\"#dc2626\" stroke-width=\"2.0\" />\n"
+        ));
+    } else {
+        let stroke = if any_active { "#dc2626" } else { "#d97706" };
+        out.push_str(&format!(
+            "<line class=\"erasure-channel-pair\" x1=\"{x}\" y1=\"{y1}\" x2=\"{x}\" y2=\"{y2}\" stroke=\"{stroke}\" stroke-width=\"1.2\" stroke-dasharray=\"3 3\" />\n"
+        ));
+    }
+    render_erasure_diamond(out, x, y1, a_active, visibility);
+    render_erasure_diamond(out, x, y2, b_active, visibility);
 }
 
 fn render_noise_interaction_start(
@@ -1994,11 +2557,33 @@ fn render_gate(
     };
     let measurement_targets = measurement_targets(gate, targets, raw_targets, num_qubits, state)?;
 
+    let visible_annotations = visible_annotations_owned(annotations, state.visibility);
+    let mut handled_annotations = false;
     match gate {
         "CX" | "CNOT" | "ZCX" | "CZ" | "ZCZ" if is_quantum_controlled_gate(gate, raw_targets) => {
             if let Some(pairs) = controlled_pairs(targets, controls, num_qubits, gate)? {
-                for (control_lane, target_lane) in &pairs {
-                    render_controlled_pair(out, x, *control_lane, *target_lane, gate);
+                handled_annotations = true;
+                for (pair_idx, (control_lane, target_lane)) in pairs.iter().enumerate() {
+                    let first_slot = pair_idx * 2;
+                    let pair_annos: Vec<&Qp101Annotation> = visible_annotations
+                        .iter()
+                        .filter(|a| {
+                            a.target_slots.is_empty()
+                                || a.target_slots.contains(&first_slot)
+                                || a.target_slots.contains(&(first_slot + 1))
+                        })
+                        .collect();
+                    render_controlled_pair_with_annotations(
+                        out,
+                        x,
+                        *control_lane,
+                        *target_lane,
+                        first_slot,
+                        first_slot + 1,
+                        gate,
+                        &pair_annos,
+                        state.visibility,
+                    );
                 }
             } else {
                 render_generic_box(out, x, num_qubits, &label, &lanes, "#eef2ff")?;
@@ -2006,8 +2591,27 @@ fn render_gate(
         }
         "SWAP" => {
             if let Some(pairs) = target_pairs(targets, num_qubits, gate)? {
-                for (lane_a, lane_b) in &pairs {
-                    render_swap_pair(out, x, *lane_a, *lane_b);
+                handled_annotations = true;
+                for (pair_idx, (lane_a, lane_b)) in pairs.iter().enumerate() {
+                    let first_slot = pair_idx * 2;
+                    let pair_annos: Vec<&Qp101Annotation> = visible_annotations
+                        .iter()
+                        .filter(|a| {
+                            a.target_slots.is_empty()
+                                || a.target_slots.contains(&first_slot)
+                                || a.target_slots.contains(&(first_slot + 1))
+                        })
+                        .collect();
+                    render_swap_pair_with_annotations(
+                        out,
+                        x,
+                        *lane_a,
+                        *lane_b,
+                        first_slot,
+                        first_slot + 1,
+                        &pair_annos,
+                        state.visibility,
+                    );
                 }
             } else {
                 render_generic_box(out, x, num_qubits, &label, &lanes, "#ecfeff")?;
@@ -2015,7 +2619,15 @@ fn render_gate(
         }
         _ => {
             if controls.is_empty() && is_independent_single_qubit_gate(gate) && !lanes.is_empty() {
-                render_single_qubit_boxes(out, x, &label, &lanes);
+                render_single_qubit_boxes_with_effects(
+                    out,
+                    x,
+                    gate,
+                    &label,
+                    &lanes,
+                    &visible_annotations,
+                    state.visibility,
+                );
             } else {
                 render_generic_box(out, x, num_qubits, &label, &lanes, "#ffffff")?;
             }
@@ -2030,14 +2642,17 @@ fn render_gate(
         Some(gate),
         measurement_flip_interactions,
     );
-    render_gate_annotations_with_line_offset(
-        out,
-        x,
-        &lanes,
-        annotations,
-        &measurement_targets,
-        measurement_annotation_line_offset(&measurement_targets),
-    );
+    if !handled_annotations {
+        render_gate_annotations_with_line_offset_vis(
+            out,
+            x,
+            &lanes,
+            &visible_annotations,
+            &measurement_targets,
+            measurement_annotation_line_offset(&measurement_targets),
+            state.visibility,
+        );
+    }
     Ok(())
 }
 
@@ -2141,6 +2756,8 @@ fn is_independent_single_qubit_gate(gate: &str) -> bool {
             | "MRXL"
             | "MRYL"
             | "MRZL"
+            | "CHECK"
+            | "REPREPARE"
     )
 }
 
@@ -2152,8 +2769,9 @@ enum NoisePolicy {
 
 fn noise_policy(gate: &str) -> NoisePolicy {
     match gate {
-        "X_ERROR" | "Y_ERROR" | "Z_ERROR" | "DEPOLARIZE1" | "LOSS" => NoisePolicy::Single,
-        "DEPOLARIZE2" => NoisePolicy::Pair,
+        "X_ERROR" | "Y_ERROR" | "Z_ERROR" | "DEPOLARIZE1" | "LOSS" | "ERASURE1" | "IDLE_LOSS"
+        | "ERASURE_SITE" => NoisePolicy::Single,
+        "DEPOLARIZE2" | "ERASURE2" | "POST_CZ_LOSS" | "CZ_ERASURE" => NoisePolicy::Pair,
         _ => NoisePolicy::Fallback,
     }
 }
@@ -2341,9 +2959,17 @@ fn render_fallback_noise(
         None,
         &[],
     );
+    let visible_annotations = visible_annotations_owned(annotations, state.visibility);
     let annotation_line_offset =
         usize::from(!measurement_targets.is_empty()) + usize::from(note.is_some());
-    render_annotations_with_line_offset(out, x, lanes, annotations, annotation_line_offset);
+    render_annotations_with_line_offset_vis(
+        out,
+        x,
+        lanes,
+        &visible_annotations,
+        annotation_line_offset,
+        state.visibility,
+    );
     render_noise_interaction_end(out, interaction);
     Ok(())
 }
@@ -2372,6 +2998,28 @@ fn render_noise_box(out: &mut String, x: i32, y: i32, label: &str) {
     ));
 }
 
+fn render_noise_box_absorbed(out: &mut String, x: i32, y: i32, label: &str) {
+    out.push_str(&format!(
+        "<rect class=\"noise-box noise-absorbed\" x=\"{}\" y=\"{}\" width=\"{GATE_WIDTH}\" height=\"{GATE_HEIGHT}\" rx=\"4\" ry=\"4\" stroke=\"#94a3b8\" stroke-dasharray=\"3 2\" fill=\"#f8fafc\" fill-opacity=\"0.82\" />\n",
+        x - GATE_WIDTH / 2,
+        y - GATE_HEIGHT / 2
+    ));
+    out.push_str(&format!(
+        "<text x=\"{x}\" y=\"{y}\" fill=\"#64748b\" text-anchor=\"middle\" dominant-baseline=\"middle\">{}</text>\n",
+        escape_xml(label)
+    ));
+}
+
+fn render_noise_pair_absorbed(out: &mut String, x: i32, lane_a: usize, lane_b: usize, label: &str) {
+    let y1 = lane_y(lane_a);
+    let y2 = lane_y(lane_b);
+    out.push_str(&format!(
+        "<line class=\"noise-pair noise-absorbed\" x1=\"{x}\" y1=\"{y1}\" x2=\"{x}\" y2=\"{y2}\" stroke=\"#94a3b8\" stroke-width=\"1.2\" stroke-dasharray=\"3 2\" />\n"
+    ));
+    render_noise_box_absorbed(out, x, y1, label);
+    render_noise_box_absorbed(out, x, y2, label);
+}
+
 fn render_noise_pair(out: &mut String, x: i32, lane_a: usize, lane_b: usize, label: &str) {
     let y1 = lane_y(lane_a);
     let y2 = lane_y(lane_b);
@@ -2382,75 +3030,427 @@ fn render_noise_pair(out: &mut String, x: i32, lane_a: usize, lane_b: usize, lab
     render_noise_box(out, x, y2, label);
 }
 
-fn render_single_qubit_boxes(out: &mut String, x: i32, label: &str, lanes: &[usize]) {
-    for &lane in lanes {
-        render_gate_box(out, x, lane_y(lane), label, "#ffffff");
+fn render_single_qubit_boxes_with_effects(
+    out: &mut String,
+    x: i32,
+    gate: &str,
+    label: &str,
+    lanes: &[usize],
+    annotations: &[Qp101Annotation],
+    visibility: SvgVisibility,
+) {
+    for (slot, &lane) in lanes.iter().enumerate() {
+        let skipped_anno = annotations.iter().find(|a| {
+            is_skipped_gate_annotation(a)
+                && (a.target_slots.is_empty() || a.target_slots.contains(&slot))
+        });
+        let y = lane_y(lane);
+        if let Some(anno) = skipped_anno {
+            let span_attr = span_id_attr(anno);
+            out.push_str(&format!(
+                "<g class=\"gate-skipped\"{span_attr} data-visibility=\"private\">\n"
+            ));
+            out.push_str(&format!(
+                "<rect class=\"gate-box gate-skipped\" x=\"{}\" y=\"{}\" width=\"{GATE_WIDTH}\" height=\"{GATE_HEIGHT}\" rx=\"4\" ry=\"4\" stroke=\"#94a3b8\" stroke-dasharray=\"4 3\" fill=\"#f1f5f9\" opacity=\"0.80\" />\n",
+                x - GATE_WIDTH / 2,
+                y - GATE_HEIGHT / 2
+            ));
+            out.push_str(&format!(
+                "<text x=\"{x}\" y=\"{y}\" fill=\"#64748b\" text-anchor=\"middle\" dominant-baseline=\"middle\">{}</text>\n",
+                escape_xml(label)
+            ));
+            render_skipped_cross(out, x, y);
+            out.push_str("</g>\n");
+        } else if gate == "CHECK" {
+            let check_width = GATE_WIDTH.max(46);
+            let herald_anno = annotations.iter().find(|a| {
+                a.tags.iter().any(|t| t == "erasure-herald")
+                    && (a.target_slots.is_empty() || a.target_slots.contains(&slot))
+            });
+            let (fill, stroke, needle_dx, needle_dash, span_attr) = match (visibility, herald_anno) {
+                (SvgVisibility::Public, Some(_)) => ("#e0f2fe", "#0284c7", 7, "", String::new()),
+                (SvgVisibility::Private, Some(a)) if a.tags.iter().any(|t| t == "false_positive") => {
+                    ("#fef3c7", "#d97706", 7, "", span_id_attr(a))
+                }
+                (SvgVisibility::Private, Some(a)) if a.tags.iter().any(|t| t == "false_negative") => {
+                    ("#fee2e2", "#dc2626", -6, " stroke-dasharray=\"2 2\"", span_id_attr(a))
+                }
+                (SvgVisibility::Private, Some(a)) if a.tags.iter().any(|t| t == "true_positive") => {
+                    ("#e0f2fe", "#0284c7", 7, "", span_id_attr(a))
+                }
+                (_, Some(a)) => ("#ecfeff", "#0e7490", 0, "", span_id_attr(a)),
+                (_, None) => ("#ecfeff", "#0e7490", 0, "", String::new()),
+            };
+            let dual_rail_target = annotations
+                .iter()
+                .find(|a| {
+                    a.kind == "interactive_target"
+                        && (a.target_slots.is_empty() || a.target_slots.contains(&slot))
+                })
+                .and_then(|a| a.label.as_deref());
+            // Non-destructive erasure check meter icon: rounded dial box + meter arc + needle + E subscript
+            if let Some(dr_id) = dual_rail_target {
+                out.push_str(&format!(
+                    "<g class=\"gate-check dual-rail-site\" data-dual-rail-event-id=\"{}\"{span_attr} tabindex=\"0\" role=\"button\" aria-label=\"Edit erasure check\">\n",
+                    escape_xml(dr_id)
+                ));
+            } else {
+                out.push_str(&format!(
+                    "<g class=\"gate-check\"{span_attr}>\n"
+                ));
+            }
+            out.push_str(&format!(
+                "<rect class=\"gate-box gate-check\" x=\"{}\" y=\"{}\" width=\"{check_width}\" height=\"{GATE_HEIGHT}\" rx=\"8\" ry=\"8\" stroke=\"{stroke}\" stroke-width=\"1.4\" fill=\"{fill}\" />\n",
+                x - check_width / 2,
+                y - GATE_HEIGHT / 2
+            ));
+            let arc_y = y + 3;
+            out.push_str(&format!(
+                "<path class=\"check-meter-arc\" d=\"M {} {arc_y} A 10 10 0 0 1 {} {arc_y}\" stroke=\"{stroke}\" stroke-width=\"1.3\" fill=\"none\" />\n",
+                x - 10,
+                x + 10
+            ));
+            out.push_str(&format!(
+                "<line class=\"check-meter-needle\" x1=\"{x}\" y1=\"{arc_y}\" x2=\"{}\" y2=\"{}\" stroke=\"{stroke}\" stroke-width=\"1.5\"{needle_dash} />\n",
+                x + needle_dx,
+                y - 8
+            ));
+            out.push_str(&format!(
+                "<text x=\"{x}\" y=\"{}\" fill=\"{stroke}\" text-anchor=\"middle\" font-size=\"9\" font-weight=\"700\">E</text>\n",
+                y + 11
+            ));
+            out.push_str("</g>\n");
+        } else if gate == "REPREPARE" {
+            let box_width = GATE_WIDTH.max(label.chars().count() as i32 * 8 + 12);
+            let span_attr = annotations
+                .iter()
+                .find(|a| a.target_slots.is_empty() || a.target_slots.contains(&slot))
+                .map(span_id_attr)
+                .unwrap_or_default();
+            out.push_str(&format!(
+                "<rect class=\"gate-box gate-reprepare\" x=\"{}\" y=\"{}\" width=\"{box_width}\" height=\"{GATE_HEIGHT}\" rx=\"4\" ry=\"4\" stroke=\"#7c3aed\" stroke-dasharray=\"4 2\" fill=\"#f5f3ff\"{span_attr} />\n",
+                x - box_width / 2,
+                y - GATE_HEIGHT / 2
+            ));
+            out.push_str(&format!(
+                "<text x=\"{x}\" y=\"{y}\" fill=\"#5b21b6\" text-anchor=\"middle\" dominant-baseline=\"middle\" font-size=\"12\">{}</text>\n",
+                escape_xml(label)
+            ));
+        } else {
+            render_gate_box(out, x, y, label, "#ffffff");
+        }
     }
 }
 
-fn render_controlled_pair(
+fn render_skipped_cross(out: &mut String, x: i32, y: i32) {
+    out.push_str(&format!(
+        "<line class=\"skip-cross\" x1=\"{}\" y1=\"{}\" x2=\"{}\" y2=\"{}\" stroke=\"#dc2626\" stroke-width=\"2\" />\n",
+        x - 8,
+        y - 8,
+        x + 8,
+        y + 8
+    ));
+    out.push_str(&format!(
+        "<line class=\"skip-cross\" x1=\"{}\" y1=\"{}\" x2=\"{}\" y2=\"{}\" stroke=\"#dc2626\" stroke-width=\"2\" />\n",
+        x - 8,
+        y + 8,
+        x + 8,
+        y - 8
+    ));
+}
+
+#[allow(clippy::too_many_arguments)]
+fn render_controlled_pair_with_annotations(
     out: &mut String,
     x: i32,
     control_lane: usize,
     target_lane: usize,
+    control_slot: usize,
+    target_slot: usize,
     gate: &str,
+    annotations: &[&Qp101Annotation],
+    visibility: SvgVisibility,
 ) {
+    let visible = visible_annotation_refs(annotations, visibility);
+    let skipped = visible.iter().copied().find(|a| is_skipped_gate_annotation(a));
     let control_y = lane_y(control_lane);
     let target_y = lane_y(target_lane);
-    out.push_str(&format!(
-        "<line class=\"{gate}\" x1=\"{x}\" y1=\"{control_y}\" x2=\"{x}\" y2=\"{target_y}\" stroke=\"#111827\" stroke-width=\"1.5\" />\n"
-    ));
-    out.push_str(&format!(
-        "<circle class=\"control\" cx=\"{x}\" cy=\"{control_y}\" r=\"6\" fill=\"#111827\" />\n"
-    ));
-    if matches!(gate, "CZ" | "ZCZ") {
+    if let Some(anno) = skipped {
+        let span_attr = span_id_attr(anno);
         out.push_str(&format!(
-            "<circle class=\"target {gate}\" cx=\"{x}\" cy=\"{target_y}\" r=\"6\" fill=\"#111827\" />\n"
+            "<g class=\"gate-skipped {gate}\"{span_attr} data-visibility=\"private\">\n"
         ));
+        out.push_str(&format!(
+            "<line class=\"{gate} gate-skipped\" x1=\"{x}\" y1=\"{control_y}\" x2=\"{x}\" y2=\"{target_y}\" stroke=\"#94a3b8\" stroke-width=\"1.5\" stroke-dasharray=\"4 3\" />\n"
+        ));
+        out.push_str(&format!(
+            "<circle class=\"control gate-skipped\" cx=\"{x}\" cy=\"{control_y}\" r=\"6\" fill=\"#94a3b8\" />\n"
+        ));
+        out.push_str(&format!(
+            "<rect class=\"target {gate} gate-skipped\" x=\"{}\" y=\"{}\" width=\"{GATE_WIDTH}\" height=\"{GATE_HEIGHT}\" rx=\"4\" ry=\"4\" stroke=\"#94a3b8\" stroke-dasharray=\"4 3\" fill=\"#f1f5f9\" opacity=\"0.80\" />\n",
+            x - GATE_WIDTH / 2,
+            target_y - GATE_HEIGHT / 2
+        ));
+        out.push_str(&format!(
+            "<text x=\"{x}\" y=\"{target_y}\" fill=\"#64748b\" text-anchor=\"middle\" dominant-baseline=\"middle\">{}</text>\n",
+            escape_xml(gate)
+        ));
+        let mid_y = (control_y + target_y) / 2;
+        render_skipped_cross(out, x, mid_y);
+        // Highlight surviving partner endpoint if partner_noise backaction is present
+        for partner_anno in visible.iter().copied().filter(|a| {
+            a.tags.iter().any(|t| t == "partner_noise")
+        }) {
+            if partner_anno.target_slots.contains(&control_slot) {
+                out.push_str(&format!(
+                    "<circle class=\"partner-noise-ring\" cx=\"{x}\" cy=\"{control_y}\" r=\"9\" fill=\"#fed7aa\" fill-opacity=\"0.55\" stroke=\"#c2410c\" stroke-width=\"1.5\" />\n"
+                ));
+            }
+            if partner_anno.target_slots.contains(&target_slot) {
+                out.push_str(&format!(
+                    "<circle class=\"partner-noise-ring\" cx=\"{x}\" cy=\"{target_y}\" r=\"9\" fill=\"#fed7aa\" fill-opacity=\"0.55\" stroke=\"#c2410c\" stroke-width=\"1.5\" />\n"
+                ));
+            }
+        }
+        out.push_str("</g>\n");
+    } else if let Some(spread_anno) = visible
+        .iter()
+        .copied()
+        .find(|a| a.tags.iter().any(|t| t == "erasure_spread"))
+    {
+        let span_attr = span_id_attr(spread_anno);
+        let dual_rail_target = visible
+            .iter()
+            .copied()
+            .find(|a| a.kind == "interactive_target")
+            .and_then(|a| a.label.as_deref());
+        if let Some(dr_id) = dual_rail_target {
+            out.push_str(&format!(
+                "<g class=\"gate-spread {gate} dual-rail-site\" data-dual-rail-event-id=\"{}\"{span_attr} data-visibility=\"private\" tabindex=\"0\" role=\"button\" aria-label=\"Edit Gu I/2 spread error\">\n",
+                escape_xml(dr_id)
+            ));
+        } else {
+            out.push_str(&format!(
+                "<g class=\"gate-spread {gate}\"{span_attr} data-visibility=\"private\">\n"
+            ));
+        }
+        // Bold orange-crimson spread wire from erased endpoint toward surviving partner
+        out.push_str(&format!(
+            "<line class=\"erasure-spread-line {gate}\" x1=\"{x}\" y1=\"{control_y}\" x2=\"{x}\" y2=\"{target_y}\" stroke=\"#ea580c\" stroke-width=\"2.4\" />\n"
+        ));
+        let spread_to_control = spread_anno.target_slots.contains(&control_slot);
+        let (src_y, dst_y) = if spread_to_control {
+            (target_y, control_y)
+        } else {
+            (control_y, target_y)
+        };
+        let mid_y = (src_y + dst_y) / 2;
+        let dir = if dst_y < src_y { -1 } else { 1 };
+        out.push_str(&format!(
+            "<polygon class=\"erasure-spread-arrow\" points=\"{},{} {},{} {},{}\" fill=\"#c2410c\" />\n",
+            x,
+            mid_y + dir * 6,
+            x - 5,
+            mid_y - dir * 4,
+            x + 5,
+            mid_y - dir * 4
+        ));
+        out.push_str(&format!(
+            "<circle class=\"control\" cx=\"{x}\" cy=\"{control_y}\" r=\"6\" fill=\"{}\" />\n",
+            if spread_to_control { "#c2410c" } else { "#dc2626" }
+        ));
+        out.push_str(&format!(
+            "<rect class=\"target {gate}\" x=\"{}\" y=\"{}\" width=\"{GATE_WIDTH}\" height=\"{GATE_HEIGHT}\" rx=\"4\" ry=\"4\" stroke=\"#c2410c\" stroke-width=\"1.6\" fill=\"#fff7ed\" />\n",
+            x - GATE_WIDTH / 2,
+            target_y - GATE_HEIGHT / 2
+        ));
+        out.push_str(&format!(
+            "<text x=\"{x}\" y=\"{target_y}\" fill=\"#9a3412\" text-anchor=\"middle\" dominant-baseline=\"middle\">{}</text>\n",
+            escape_xml(gate)
+        ));
+        // Emphasized I/2 depolarizing impact ring on the surviving live partner
+        let live_y = if spread_to_control { control_y } else { target_y };
+        out.push_str(&format!(
+            "<circle class=\"partner-noise-ring\" cx=\"{x}\" cy=\"{live_y}\" r=\"10\" fill=\"#fed7aa\" fill-opacity=\"0.58\" stroke=\"#c2410c\" stroke-width=\"1.8\" />\n"
+        ));
+        out.push_str("</g>\n");
+    } else if let Some(both_anno) = visible
+        .iter()
+        .copied()
+        .find(|a| a.tags.iter().any(|t| t == "both_erased"))
+    {
+        let span_attr = span_id_attr(both_anno);
+        out.push_str(&format!(
+            "<g class=\"gate-both-erased {gate}\"{span_attr} data-visibility=\"private\">\n"
+        ));
+        out.push_str(&format!(
+            "<line class=\"{gate}\" x1=\"{x}\" y1=\"{control_y}\" x2=\"{x}\" y2=\"{target_y}\" stroke=\"#94a3b8\" stroke-width=\"1.4\" stroke-dasharray=\"4 3\" />\n"
+        ));
+        out.push_str(&format!(
+            "<circle class=\"control\" cx=\"{x}\" cy=\"{control_y}\" r=\"6\" fill=\"#94a3b8\" />\n"
+        ));
+        out.push_str(&format!(
+            "<rect class=\"target {gate}\" x=\"{}\" y=\"{}\" width=\"{GATE_WIDTH}\" height=\"{GATE_HEIGHT}\" rx=\"4\" ry=\"4\" stroke=\"#94a3b8\" stroke-dasharray=\"4 3\" fill=\"#f8fafc\" />\n",
+            x - GATE_WIDTH / 2,
+            target_y - GATE_HEIGHT / 2
+        ));
+        out.push_str(&format!(
+            "<text x=\"{x}\" y=\"{target_y}\" fill=\"#64748b\" text-anchor=\"middle\" dominant-baseline=\"middle\">{}</text>\n",
+            escape_xml(gate)
+        ));
+        out.push_str("</g>\n");
     } else {
-        let radius = 12;
         out.push_str(&format!(
-            "<circle class=\"target {gate}\" cx=\"{x}\" cy=\"{target_y}\" r=\"{radius}\" stroke=\"#111827\" stroke-width=\"1.5\" fill=\"#ffffff\" />\n"
+            "<line class=\"{gate}\" x1=\"{x}\" y1=\"{control_y}\" x2=\"{x}\" y2=\"{target_y}\" stroke=\"#111827\" stroke-width=\"1.5\" />\n"
         ));
         out.push_str(&format!(
-            "<line class=\"target-plus\" x1=\"{}\" y1=\"{target_y}\" x2=\"{}\" y2=\"{target_y}\" stroke=\"#111827\" stroke-width=\"1.5\" />\n",
-            x - radius,
-            x + radius
+            "<circle class=\"control\" cx=\"{x}\" cy=\"{control_y}\" r=\"6\" fill=\"#111827\" />\n"
         ));
-        out.push_str(&format!(
-            "<line class=\"target-plus\" x1=\"{x}\" y1=\"{}\" x2=\"{x}\" y2=\"{}\" stroke=\"#111827\" stroke-width=\"1.5\" />\n",
-            target_y - radius,
-            target_y + radius
-        ));
+        if matches!(gate, "CZ" | "ZCZ") {
+            out.push_str(&format!(
+                "<circle class=\"target {gate}\" cx=\"{x}\" cy=\"{target_y}\" r=\"6\" fill=\"#111827\" />\n"
+            ));
+        } else {
+            let radius = 12;
+            out.push_str(&format!(
+                "<circle class=\"target {gate}\" cx=\"{x}\" cy=\"{target_y}\" r=\"{radius}\" stroke=\"#111827\" stroke-width=\"1.5\" fill=\"#ffffff\" />\n"
+            ));
+            out.push_str(&format!(
+                "<line class=\"target-plus\" x1=\"{}\" y1=\"{target_y}\" x2=\"{}\" y2=\"{target_y}\" stroke=\"#111827\" stroke-width=\"1.5\" />\n",
+                x - radius,
+                x + radius
+            ));
+            out.push_str(&format!(
+                "<line class=\"target-plus\" x1=\"{x}\" y1=\"{}\" x2=\"{x}\" y2=\"{}\" stroke=\"#111827\" stroke-width=\"1.5\" />\n",
+                target_y - radius,
+                target_y + radius
+            ));
+        }
+    }
+    let ctrl_annos: Vec<&Qp101Annotation> = visible
+        .iter()
+        .copied()
+        .filter(|a| {
+            !is_skipped_gate_annotation(a)
+                && (a.target_slots.contains(&control_slot) && !a.target_slots.contains(&target_slot))
+        })
+        .collect();
+    let targ_annos: Vec<&Qp101Annotation> = visible
+        .iter()
+        .copied()
+        .filter(|a| {
+            !is_skipped_gate_annotation(a)
+                && (a.target_slots.contains(&target_slot) && !a.target_slots.contains(&control_slot))
+        })
+        .collect();
+    let shared_annos: Vec<&Qp101Annotation> = visible
+        .iter()
+        .copied()
+        .filter(|a| {
+            !is_skipped_gate_annotation(a)
+                && (a.target_slots.is_empty()
+                    || (a.target_slots.contains(&control_slot)
+                        && a.target_slots.contains(&target_slot)))
+        })
+        .collect();
+    if !ctrl_annos.is_empty() {
+        render_sample_annotation_refs_vis(out, x, &[control_lane], &ctrl_annos, visibility);
+    }
+    if !targ_annos.is_empty() {
+        render_sample_annotation_refs_vis(out, x, &[target_lane], &targ_annos, visibility);
+    }
+    if !shared_annos.is_empty() {
+        let upper = control_lane.min(target_lane);
+        render_sample_annotation_refs_vis(out, x, &[upper], &shared_annos, visibility);
+    }
+    let non_sample_annos: Vec<&Qp101Annotation> = visible
+        .iter()
+        .copied()
+        .filter(|a| !is_sample_annotation(a) && a.kind != "interactive_target")
+        .collect();
+    if !non_sample_annos.is_empty() {
+        let lanes = [control_lane.min(target_lane), control_lane.max(target_lane)];
+        render_annotation_refs_with_line_offset_vis(out, x, &lanes, &non_sample_annos, 0, visibility);
     }
 }
 
-fn render_swap_pair(out: &mut String, x: i32, lane_a: usize, lane_b: usize) {
+#[allow(clippy::too_many_arguments)]
+fn render_swap_pair_with_annotations(
+    out: &mut String,
+    x: i32,
+    lane_a: usize,
+    lane_b: usize,
+    slot_a: usize,
+    slot_b: usize,
+    annotations: &[&Qp101Annotation],
+    visibility: SvgVisibility,
+) {
+    let visible = visible_annotation_refs(annotations, visibility);
+    let skipped = visible.iter().copied().find(|a| is_skipped_gate_annotation(a));
     let y1 = lane_y(lane_a);
     let y2 = lane_y(lane_b);
+    let stroke = if skipped.is_some() { "#94a3b8" } else { "#0f172a" };
+    let dash = if skipped.is_some() {
+        " stroke-dasharray=\"4 3\""
+    } else {
+        ""
+    };
+    if let Some(anno) = skipped {
+        let span_attr = span_id_attr(anno);
+        out.push_str(&format!(
+            "<g class=\"gate-skipped SWAP\"{span_attr} data-visibility=\"private\">\n"
+        ));
+    }
     out.push_str(&format!(
-        "<line class=\"SWAP\" x1=\"{x}\" y1=\"{y1}\" x2=\"{x}\" y2=\"{y2}\" stroke=\"#0f172a\" stroke-width=\"1.5\" />\n"
+        "<line class=\"SWAP\" x1=\"{x}\" y1=\"{y1}\" x2=\"{x}\" y2=\"{y2}\" stroke=\"{stroke}\" stroke-width=\"1.5\"{dash} />\n"
     ));
     for y in [y1, y2] {
         out.push_str(&format!(
-            "<line x1=\"{}\" y1=\"{}\" x2=\"{}\" y2=\"{}\" stroke=\"#0f172a\" stroke-width=\"1.5\" />\n",
+            "<line x1=\"{}\" y1=\"{}\" x2=\"{}\" y2=\"{}\" stroke=\"{stroke}\" stroke-width=\"1.5\" />\n",
             x - 7,
             y - 7,
             x + 7,
             y + 7
         ));
         out.push_str(&format!(
-            "<line x1=\"{}\" y1=\"{}\" x2=\"{}\" y2=\"{}\" stroke=\"#0f172a\" stroke-width=\"1.5\" />\n",
+            "<line x1=\"{}\" y1=\"{}\" x2=\"{}\" y2=\"{}\" stroke=\"{stroke}\" stroke-width=\"1.5\" />\n",
             x - 7,
             y + 7,
             x + 7,
             y - 7
         ));
     }
+    if skipped.is_some() {
+        render_skipped_cross(out, x, (y1 + y2) / 2);
+        out.push_str("</g>\n");
+    }
     out.push_str(&format!(
         "<text x=\"{x}\" y=\"{}\" fill=\"#475467\" text-anchor=\"middle\" font-size=\"11\">SWAP</text>\n",
         above_gate_text_y_for_row(lane_a.min(lane_b), 0)
     ));
+    let non_skip: Vec<&Qp101Annotation> = visible
+        .iter()
+        .copied()
+        .filter(|a| !is_skipped_gate_annotation(a))
+        .collect();
+    if !non_skip.is_empty() {
+        let a_annos: Vec<&Qp101Annotation> = non_skip
+            .iter()
+            .copied()
+            .filter(|a| a.target_slots.contains(&slot_a) && !a.target_slots.contains(&slot_b))
+            .collect();
+        let b_annos: Vec<&Qp101Annotation> = non_skip
+            .iter()
+            .copied()
+            .filter(|a| a.target_slots.contains(&slot_b) && !a.target_slots.contains(&slot_a))
+            .collect();
+        if !a_annos.is_empty() {
+            render_sample_annotation_refs_vis(out, x, &[lane_a], &a_annos, visibility);
+        }
+        if !b_annos.is_empty() {
+            render_sample_annotation_refs_vis(out, x, &[lane_b], &b_annos, visibility);
+        }
+    }
 }
 
 fn render_generic_box(
@@ -2726,37 +3726,88 @@ fn render_annotations_with_line_offset(
     render_below_annotations_with_line_offset(out, x, lanes, annotations, line_offset);
 }
 
-fn render_gate_annotations_with_line_offset(
+fn render_annotations_with_line_offset_vis(
+    out: &mut String,
+    x: i32,
+    lanes: &[usize],
+    annotations: &[Qp101Annotation],
+    line_offset: usize,
+    visibility: SvgVisibility,
+) {
+    let refs: Vec<&Qp101Annotation> = annotations.iter().collect();
+    render_sample_annotation_refs_vis(out, x, lanes, &refs, visibility);
+    render_below_annotation_refs_with_line_offset_vis(out, x, lanes, &refs, line_offset, visibility);
+}
+
+fn render_gate_annotations_with_line_offset_vis(
     out: &mut String,
     x: i32,
     lanes: &[usize],
     annotations: &[Qp101Annotation],
     measurement_targets: &[MeasurementTarget],
     line_offset: usize,
+    visibility: SvgVisibility,
 ) {
+    let non_skip: Vec<&Qp101Annotation> = annotations
+        .iter()
+        .filter(|annotation| !is_skipped_gate_annotation(annotation))
+        .collect();
     if measurement_targets.is_empty() {
-        render_annotations_with_line_offset(out, x, lanes, annotations, line_offset);
+        let operation_annotations = non_skip
+            .iter()
+            .copied()
+            .filter(|annotation| is_sample_annotation(annotation) && annotation.target_slots.is_empty())
+            .collect::<Vec<_>>();
+        render_sample_annotation_slice_vis(out, x, lanes, &operation_annotations, visibility);
+
+        for (slot, &lane) in lanes.iter().enumerate() {
+            let slot_annotations = non_skip
+                .iter()
+                .copied()
+                .filter(|annotation| {
+                    is_sample_annotation(annotation) && annotation.target_slots.contains(&slot)
+                })
+                .collect::<Vec<_>>();
+            render_sample_annotation_slice_vis(out, x, &[lane], &slot_annotations, visibility);
+        }
+        render_below_annotation_refs_with_line_offset_vis(
+            out,
+            x,
+            lanes,
+            &non_skip,
+            line_offset,
+            visibility,
+        );
         return;
     }
 
-    let operation_annotations = annotations
+    let operation_annotations = non_skip
         .iter()
+        .copied()
         .filter(|annotation| is_sample_annotation(annotation) && annotation.target_slots.is_empty())
         .collect::<Vec<_>>();
-    render_sample_annotation_slice(out, x, lanes, &operation_annotations);
+    render_sample_annotation_slice_vis(out, x, lanes, &operation_annotations, visibility);
 
     for target in measurement_targets {
-        let target_annotations = annotations
+        let target_annotations = non_skip
             .iter()
+            .copied()
             .filter(|annotation| {
                 is_sample_annotation(annotation)
                     && annotation.target_slots.contains(&target.target_slot)
             })
             .collect::<Vec<_>>();
-        render_sample_annotation_slice(out, x, &[target.lane], &target_annotations);
+        render_sample_annotation_slice_vis(out, x, &[target.lane], &target_annotations, visibility);
     }
 
-    render_below_annotations_with_line_offset(out, x, lanes, annotations, line_offset);
+    render_below_annotation_refs_with_line_offset_vis(
+        out,
+        x,
+        lanes,
+        &non_skip,
+        line_offset,
+        visibility,
+    );
 }
 
 fn render_source_annotations_with_line_offset(
@@ -2795,23 +3846,25 @@ fn render_below_annotations_with_line_offset(
     }
 }
 
-fn render_annotation_refs_with_line_offset(
+fn render_annotation_refs_with_line_offset_vis(
     out: &mut String,
     x: i32,
     lanes: &[usize],
     annotations: &[&Qp101Annotation],
     line_offset: usize,
+    visibility: SvgVisibility,
 ) {
-    render_sample_annotation_refs(out, x, lanes, annotations);
-    render_below_annotation_refs_with_line_offset(out, x, lanes, annotations, line_offset);
+    render_sample_annotation_refs_vis(out, x, lanes, annotations, visibility);
+    render_below_annotation_refs_with_line_offset_vis(out, x, lanes, annotations, line_offset, visibility);
 }
 
-fn render_below_annotation_refs_with_line_offset(
+fn render_below_annotation_refs_with_line_offset_vis(
     out: &mut String,
     x: i32,
     lanes: &[usize],
     annotations: &[&Qp101Annotation],
     line_offset: usize,
+    visibility: SvgVisibility,
 ) {
     let base_lane = lanes.first().copied().unwrap_or(0);
     let base_y = below_gate_text_y_with_offset(base_lane, line_offset);
@@ -2819,17 +3872,205 @@ fn render_below_annotation_refs_with_line_offset(
     for annotation in annotations
         .iter()
         .copied()
-        .filter(|annotation| !is_sample_annotation(annotation))
+        .filter(|annotation| !is_sample_annotation(annotation) && annotation.kind != "interactive_target")
     {
-        render_annotation_text(
+        render_annotation_text_vis(
             out,
             x,
             base_y + below_index as i32 * ANNOTATION_LINE_GAP,
             annotation,
             None,
+            visibility,
         );
         below_index += 1;
     }
+}
+
+fn render_sample_annotation_refs_vis(
+    out: &mut String,
+    x: i32,
+    lanes: &[usize],
+    annotations: &[&Qp101Annotation],
+    visibility: SvgVisibility,
+) {
+    let sample_annotations = annotations
+        .iter()
+        .copied()
+        .filter(|annotation| is_sample_annotation(annotation))
+        .collect::<Vec<_>>();
+    render_sample_annotation_slice_vis(out, x, lanes, &sample_annotations, visibility);
+}
+
+fn render_sample_annotation_slice_vis(
+    out: &mut String,
+    x: i32,
+    lanes: &[usize],
+    annotations: &[&Qp101Annotation],
+    visibility: SvgVisibility,
+) {
+    if annotations.is_empty() {
+        return;
+    }
+    let base_lane = lanes.first().copied().unwrap_or(0);
+    let mut used_above_rows = Vec::new();
+    let mut below_row = 0usize;
+    for annotation in annotations {
+        let content = sample_annotation_content_vis(annotation, visibility);
+        let place_below = annotation
+            .context
+            .as_ref()
+            .and_then(|c| c.get("annotation_kind"))
+            .and_then(serde_json::Value::as_str)
+            == Some("recovery");
+        let y = if place_below {
+            let y = below_gate_text_y_with_offset(base_lane, below_row);
+            below_row += 1;
+            y
+        } else {
+            let mut row = 0usize;
+            while used_above_rows.contains(&row) {
+                row += 1;
+            }
+            used_above_rows.push(row);
+            above_gate_text_y_for_row(base_lane, row)
+        };
+        render_annotation_text_vis(out, x, y, annotation, Some(&content), visibility);
+    }
+}
+
+fn render_annotation_text_vis(
+    out: &mut String,
+    x: i32,
+    y: i32,
+    annotation: &Qp101Annotation,
+    content_override: Option<&str>,
+    visibility: SvgVisibility,
+) {
+    let mut parts = Vec::new();
+    parts.push(annotation.kind.clone());
+    if let Some(label) = annotation.label.as_deref() {
+        parts.push(label.to_string());
+    }
+    if let Some(text) = annotation.text.as_deref() {
+        parts.push(text.to_string());
+    }
+    let fallback_content;
+    let raw_content = if let Some(content) = content_override {
+        content
+    } else {
+        fallback_content = parts.join(": ");
+        &fallback_content
+    };
+    let content = escape_xml(raw_content);
+    let attrs = annotation_svg_attrs_vis(annotation, visibility);
+    out.push_str(&format!(
+        "<text {attrs} x=\"{x}\" y=\"{y}\" text-anchor=\"middle\" font-size=\"11\">{content}</text>\n",
+    ));
+}
+
+fn sample_annotation_content_vis(annotation: &Qp101Annotation, visibility: SvgVisibility) -> String {
+    if visibility == SvgVisibility::Public {
+        if annotation.tags.iter().any(|t| t == "erasure-herald") {
+            let public_label = annotation
+                .context
+                .as_ref()
+                .and_then(|c| c.get("public_label"))
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or("FLAG");
+            return match annotation.text.as_deref() {
+                Some(text) if !text.is_empty() => format!("{public_label}: {text}"),
+                _ => public_label.to_string(),
+            };
+        }
+        if let Some(ctx) = annotation.context.as_ref() {
+            if let Some(public_label) = ctx.get("public_label").and_then(serde_json::Value::as_str) {
+                return match annotation.text.as_deref() {
+                    Some(text) if !text.is_empty() => format!("{public_label}: {text}"),
+                    _ => public_label.to_string(),
+                };
+            }
+            if ctx.get("annotation_kind").and_then(serde_json::Value::as_str) == Some("measurement")
+                && ctx.get("loss_visible").and_then(serde_json::Value::as_bool) != Some(true)
+                && ctx.get("loss_cause").and_then(serde_json::Value::as_bool) == Some(true)
+            {
+                let bit = ctx.get("bit").and_then(serde_json::Value::as_bool).unwrap_or(true);
+                let label = if bit { "1" } else { "0" };
+                return match annotation.text.as_deref() {
+                    Some(text) if !text.is_empty() => format!("{label}: {text}"),
+                    _ => label.to_string(),
+                };
+            }
+        }
+    }
+    sample_annotation_content(annotation)
+}
+
+fn is_skipped_gate_annotation(annotation: &Qp101Annotation) -> bool {
+    annotation.tags.iter().any(|t| t == "gate-effect")
+        && annotation
+            .context
+            .as_ref()
+            .and_then(|c| c.get("effect"))
+            .and_then(serde_json::Value::as_str)
+            == Some("skipped")
+}
+
+fn annotation_visible(annotation: &Qp101Annotation, visibility: SvgVisibility) -> bool {
+    if visibility == SvgVisibility::Private {
+        return true;
+    }
+    if annotation.tags.iter().any(|t| t == "gate-effect") {
+        return false;
+    }
+    if annotation.tags.iter().any(|t| t == "erasure-herald") {
+        return annotation
+            .context
+            .as_ref()
+            .and_then(|c| c.get("public_flag"))
+            .and_then(serde_json::Value::as_bool)
+            .unwrap_or(false);
+    }
+    if let Some(ctx) = annotation.context.as_ref() {
+        if ctx.get("visibility").and_then(serde_json::Value::as_str) == Some("private") {
+            return false;
+        }
+        if ctx.get("annotation_kind").and_then(serde_json::Value::as_str) == Some("noise") {
+            return false;
+        }
+    }
+    true
+}
+
+fn visible_annotation_refs<'a>(
+    annotations: &[&'a Qp101Annotation],
+    visibility: SvgVisibility,
+) -> Vec<&'a Qp101Annotation> {
+    annotations
+        .iter()
+        .copied()
+        .filter(|a| annotation_visible(a, visibility))
+        .collect()
+}
+
+fn visible_annotations_owned(
+    annotations: &[Qp101Annotation],
+    visibility: SvgVisibility,
+) -> Vec<Qp101Annotation> {
+    annotations
+        .iter()
+        .filter(|a| annotation_visible(a, visibility))
+        .cloned()
+        .collect()
+}
+
+fn span_id_attr(annotation: &Qp101Annotation) -> String {
+    annotation
+        .context
+        .as_ref()
+        .and_then(|c| c.get("span_id"))
+        .and_then(serde_json::Value::as_str)
+        .map(|id| format!(" data-span-id=\"{}\"", escape_xml(id)))
+        .unwrap_or_default()
 }
 
 fn render_sample_annotations(
@@ -2856,20 +4097,6 @@ fn render_source_sample_annotations(
         .filter(|annotation| {
             is_sample_annotation(annotation) && !is_source_block_highlight_annotation(annotation)
         })
-        .collect::<Vec<_>>();
-    render_sample_annotation_slice(out, x, lanes, &sample_annotations);
-}
-
-fn render_sample_annotation_refs(
-    out: &mut String,
-    x: i32,
-    lanes: &[usize],
-    annotations: &[&Qp101Annotation],
-) {
-    let sample_annotations = annotations
-        .iter()
-        .copied()
-        .filter(|annotation| is_sample_annotation(annotation))
         .collect::<Vec<_>>();
     render_sample_annotation_slice(out, x, lanes, &sample_annotations);
 }
@@ -2962,9 +4189,17 @@ fn is_info_annotation(annotation: &Qp101Annotation) -> bool {
 }
 
 fn annotation_svg_attrs(annotation: &Qp101Annotation) -> String {
+    annotation_svg_attrs_vis(annotation, SvgVisibility::Private)
+}
+
+fn annotation_svg_attrs_vis(annotation: &Qp101Annotation, visibility: SvgVisibility) -> String {
     let mut classes = vec!["annotation".to_string()];
     let mut attrs = Vec::new();
-    if let Some(style) = annotation.style.as_ref() {
+    let is_public_herald =
+        visibility == SvgVisibility::Public && annotation.tags.iter().any(|t| t == "erasure-herald");
+    if !is_public_herald
+        && let Some(style) = annotation.style.as_ref()
+    {
         if let Some(preset) = style.preset.as_deref() {
             classes.push(format!("annotation-preset-{}", css_token(preset)));
             attrs.push(format!("data-style-preset=\"{}\"", escape_xml(preset)));
@@ -2974,16 +4209,44 @@ fn annotation_svg_attrs(annotation: &Qp101Annotation) -> String {
         }
     }
     if !annotation.tags.is_empty() {
-        attrs.push(format!(
-            "data-annotation-tags=\"{}\"",
-            escape_xml(&annotation.tags.join(" "))
-        ));
+        let tags: Vec<&str> = if is_public_herald {
+            annotation
+                .tags
+                .iter()
+                .map(String::as_str)
+                .filter(|t| {
+                    !matches!(
+                        *t,
+                        "true_positive" | "false_positive" | "false_negative" | "true_negative"
+                    )
+                })
+                .collect()
+        } else {
+            annotation.tags.iter().map(String::as_str).collect()
+        };
+        if !tags.is_empty() {
+            attrs.push(format!(
+                "data-annotation-tags=\"{}\"",
+                escape_xml(&tags.join(" "))
+            ));
+        }
+    }
+    if visibility == SvgVisibility::Private
+        && let Some(span_id) = annotation
+            .context
+            .as_ref()
+            .and_then(|c| c.get("span_id"))
+            .and_then(serde_json::Value::as_str)
+    {
+        attrs.push(format!("data-span-id=\"{}\"", escape_xml(span_id)));
     }
     attrs.insert(0, format!("class=\"{}\"", classes.join(" ")));
-    attrs.push(format!(
-        "fill=\"{}\"",
-        escape_xml(&annotation_fill(annotation))
-    ));
+    let fill = if is_public_herald {
+        "#0284c7".to_string()
+    } else {
+        annotation_fill(annotation)
+    };
+    attrs.push(format!("fill=\"{}\"", escape_xml(&fill)));
     attrs.join(" ")
 }
 

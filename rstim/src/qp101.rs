@@ -3,7 +3,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::dem::{DemInstruction, DemTarget};
 use crate::dem_provenance::{HighlightRecord, TrackedDemResult};
 use crate::ir::{PauliBasis, StimInstr, StimTarget};
-use crate::sample_trace::{MeasurementComponent, MeasurementEvent, SampleTrace};
+use crate::sample_trace::{
+    BacktrackWindow, ErasureSpan, FeedbackLink, GateEffectKind, HeraldClassification,
+    MeasurementComponent, MeasurementEvent, SampleTrace, TraceVisibility,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
@@ -165,6 +168,75 @@ pub enum Qp101PauliBasis {
     Z,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct DelayedErasureExtension {
+    pub version: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub platform: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model_label: Option<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub qubit_labels: BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub spans: Vec<ErasureSpan>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub backtrack_windows: Vec<BacktrackWindow>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub feedback_links: Vec<FeedbackLink>,
+}
+
+impl DelayedErasureExtension {
+    pub fn from_sample_trace(trace: &SampleTrace) -> Option<Self> {
+        if trace.erasure_spans.is_empty()
+            && trace.backtrack_windows.is_empty()
+            && trace.feedback_links.is_empty()
+            && trace.platform.is_none()
+        {
+            return None;
+        }
+        let model_label = match trace.platform.as_deref() {
+            Some("neutral_atom") => Some("Neutral-Atom Loss (LOSS / ML / MRL)".to_string()),
+            Some("dual_rail_sws") => Some("Dual-Rail SWS".to_string()),
+            Some("stim_heralded") => Some("Stim Heralded Erasure".to_string()),
+            _ => None,
+        };
+        Some(Self {
+            version: "1.0".to_string(),
+            platform: trace.platform.clone(),
+            model_label,
+            qubit_labels: BTreeMap::new(),
+            spans: trace.erasure_spans.clone(),
+            backtrack_windows: trace.backtrack_windows.clone(),
+            feedback_links: trace.feedback_links.clone(),
+        })
+    }
+}
+
+pub fn parse_delayed_erasure_extension(doc: &Qp101Document) -> Option<DelayedErasureExtension> {
+    let ext = doc.extensions.as_ref()?.get("delayed_erasure")?;
+    serde_json::from_value(ext.clone()).ok()
+}
+
+pub fn attach_delayed_erasure_extension(
+    doc: &mut Qp101Document,
+    extension: DelayedErasureExtension,
+) -> Result<(), String> {
+    let value = serde_json::to_value(extension)
+        .map_err(|err| format!("failed to serialize delayed_erasure extension: {err}"))?;
+    match &mut doc.extensions {
+        Some(serde_json::Value::Object(map)) => {
+            map.insert("delayed_erasure".to_string(), value);
+        }
+        Some(_) => {
+            return Err("QP101 extensions field must be a JSON object".to_string());
+        }
+        None => {
+            doc.extensions = Some(json!({ "delayed_erasure": value }));
+        }
+    }
+    Ok(())
+}
+
 pub fn export_qp101(instrs: &[StimInstr]) -> Result<Qp101Document, String> {
     Ok(Qp101Document {
         standard: "QP101-ZY".to_string(),
@@ -186,6 +258,11 @@ pub fn export_qp101_with_sample_trace(
     add_sample_noise_annotations(&mut doc.operations, trace)?;
     add_sample_measurement_annotations(&mut doc.operations, trace)?;
     add_sample_detector_annotations(&mut doc.operations, trace)?;
+    add_sample_gate_effect_annotations(&mut doc.operations, trace)?;
+    add_sample_herald_annotations(&mut doc.operations, trace)?;
+    if let Some(ext) = DelayedErasureExtension::from_sample_trace(trace) {
+        attach_delayed_erasure_extension(&mut doc, ext)?;
+    }
 
     Ok(doc)
 }
@@ -723,6 +800,153 @@ fn add_sample_detector_annotations(
     Ok(())
 }
 
+fn add_sample_gate_effect_annotations(
+    operations: &mut [Qp101Operation],
+    trace: &SampleTrace,
+) -> Result<(), String> {
+    for event in &trace.gate_effects {
+        let effect_name = match event.effect {
+            GateEffectKind::Skipped => "skipped",
+            GateEffectKind::PartnerNoise => "partner_noise",
+            GateEffectKind::Backaction => "backaction",
+        };
+        let visibility_name = match event.visibility {
+            TraceVisibility::Private => "private",
+            TraceVisibility::Public => "public",
+        };
+        let style = match event.effect {
+            GateEffectKind::Skipped => Qp101AnnotationStyle {
+                preset: Some("warning".to_string()),
+                color: Some("#64748b".to_string()),
+                highlight: Some(true),
+            },
+            GateEffectKind::PartnerNoise | GateEffectKind::Backaction => Qp101AnnotationStyle {
+                preset: Some("danger".to_string()),
+                color: Some("#c2410c".to_string()),
+                highlight: Some(true),
+            },
+        };
+        let label = event.label.clone().unwrap_or_else(|| match event.effect {
+            GateEffectKind::Skipped => "SKIPPED".to_string(),
+            GateEffectKind::PartnerNoise => "partner".to_string(),
+            GateEffectKind::Backaction => "backaction".to_string(),
+        });
+        add_annotation_at_path(
+            operations,
+            &event.op_path,
+            Qp101Annotation {
+                kind: "marker".to_string(),
+                target_slots: event.target_slots.clone(),
+                label: Some(label),
+                text: format_repeat_annotation_text(&event.repeat_iterations),
+                style: Some(style),
+                tags: vec![
+                    "sample-trace".to_string(),
+                    "gate-effect".to_string(),
+                    effect_name.to_string(),
+                ],
+                context: Some(json!({
+                    "query_kind": "sample_trace",
+                    "annotation_kind": "gate_effect",
+                    "instr_name": event.instr_name,
+                    "op_path": event.op_path,
+                    "repeat_iterations": event.repeat_iterations,
+                    "target_qubits": event.target_qubits,
+                    "effect": effect_name,
+                    "caused_by_qubits": event.caused_by_qubits,
+                    "span_id": event.span_id,
+                    "visibility": visibility_name,
+                })),
+            },
+        )?;
+    }
+    Ok(())
+}
+
+fn add_sample_herald_annotations(
+    operations: &mut [Qp101Operation],
+    trace: &SampleTrace,
+) -> Result<(), String> {
+    for event in &trace.herald_events {
+        // Loss-visible measurements (ML/MRL) already emit their combined measurement annotation.
+        if is_loss_visible_measurement_op(&event.instr_name) {
+            continue;
+        }
+        let classification_name = match event.classification {
+            HeraldClassification::TruePositive => "true_positive",
+            HeraldClassification::TrueNegative => "true_negative",
+            HeraldClassification::FalsePositive => "false_positive",
+            HeraldClassification::FalseNegative => "false_negative",
+        };
+        let label = event.label.clone().unwrap_or_else(|| match event.classification {
+            HeraldClassification::TruePositive => "TP".to_string(),
+            HeraldClassification::TrueNegative => "TN".to_string(),
+            HeraldClassification::FalsePositive => "FP!".to_string(),
+            HeraldClassification::FalseNegative => "FN!".to_string(),
+        });
+        let public_label = event.public_label.clone().or_else(|| {
+            if event.public_flag {
+                Some("FLAG".to_string())
+            } else {
+                None
+            }
+        });
+        let style = match event.classification {
+            HeraldClassification::TruePositive => Qp101AnnotationStyle {
+                preset: Some("info".to_string()),
+                color: Some("#0284c7".to_string()),
+                highlight: Some(true),
+            },
+            HeraldClassification::FalsePositive => Qp101AnnotationStyle {
+                preset: Some("danger".to_string()),
+                color: Some("#d97706".to_string()),
+                highlight: Some(true),
+            },
+            HeraldClassification::FalseNegative => Qp101AnnotationStyle {
+                preset: Some("danger".to_string()),
+                color: Some("#dc2626".to_string()),
+                highlight: Some(true),
+            },
+            HeraldClassification::TrueNegative => Qp101AnnotationStyle {
+                preset: None,
+                color: Some("#475467".to_string()),
+                highlight: Some(false),
+            },
+        };
+        add_annotation_at_path(
+            operations,
+            &event.op_path,
+            Qp101Annotation {
+                kind: "marker".to_string(),
+                target_slots: vec![event.target_slot],
+                label: Some(label),
+                text: format_repeat_annotation_text(&event.repeat_iterations),
+                style: Some(style),
+                tags: vec![
+                    "sample-trace".to_string(),
+                    "erasure-herald".to_string(),
+                    classification_name.to_string(),
+                ],
+                context: Some(json!({
+                    "query_kind": "sample_trace",
+                    "annotation_kind": "erasure_herald",
+                    "instr_name": event.instr_name,
+                    "op_path": event.op_path,
+                    "repeat_iterations": event.repeat_iterations,
+                    "target_qubit": event.target_qubit,
+                    "classification": classification_name,
+                    "public_flag": event.public_flag,
+                    "private_erased": event.private_erased,
+                    "public_label": public_label,
+                    "span_id": event.span_id,
+                    "visibility": if event.public_flag { "public" } else { "private" },
+                })),
+            },
+        )?;
+    }
+    Ok(())
+}
+
 fn is_loss_visible_measurement_op(name: &str) -> bool {
     matches!(
         name,
@@ -1095,6 +1319,7 @@ mod tests {
                 detector_index: 0,
                 flipped: true,
             }],
+            ..SampleTrace::default()
         };
 
         add_sample_noise_annotations(&mut doc.operations, &trace).unwrap();

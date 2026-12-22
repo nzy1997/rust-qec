@@ -3,13 +3,16 @@ use std::collections::BTreeMap;
 use rand::{Rng, RngCore};
 
 use crate::coords::CoordState;
+use crate::erasure_model::{ErasureModel, NeutralAtomLossModel};
 use crate::interactive_shot::{
     ChoiceKind, CircuitDigest, KeyedRng, NoiseEventId, NoiseOutcome, NoiseSiteId, Pauli, RandomKey,
 };
 use crate::ir::{PauliBasis, StimInstr, StimTarget};
 use crate::recorder::Recorder;
 use crate::sample_trace::{
-    DetectorEvent, MeasurementComponent, MeasurementEvent, NoiseEvent, SampleTrace,
+    BacktrackWindow, DetectorEvent, ErasureSpan, ErasureSpanPhase, GateEffectEvent, GateEffectKind,
+    HeraldCheckEvent, HeraldClassification, MeasurementComponent, MeasurementEvent, NoiseEvent,
+    SampleTrace, TraceVisibility,
 };
 use crate::sim::tableau::StabilizerState;
 
@@ -371,6 +374,9 @@ struct ExecutionState {
     last_correlated_error_occurred: bool,
     trace_enabled: bool,
     trace: SampleTrace,
+    active_erasure_span: Vec<Option<usize>>,
+    first_op_on_qubit: Vec<Option<(Vec<usize>, Vec<u64>)>>,
+    last_clear_site: Vec<Option<(Vec<usize>, Vec<u64>)>>,
 }
 
 impl ExecutionState {
@@ -387,11 +393,10 @@ impl ExecutionState {
             coords: CoordState::default(),
             last_correlated_error_occurred: false,
             trace_enabled,
-            trace: SampleTrace {
-                noise_events: Vec::new(),
-                measurement_events: Vec::new(),
-                detector_events: Vec::new(),
-            },
+            trace: SampleTrace::default(),
+            active_erasure_span: vec![None; num_qubits],
+            first_op_on_qubit: vec![None; num_qubits],
+            last_clear_site: vec![None; num_qubits],
         }
     }
 
@@ -444,6 +449,227 @@ impl ExecutionState {
                     repeat_iterations: context.repeat_iterations.clone(),
                     target_slots: target_slots.to_vec(),
                 });
+        }
+    }
+
+    fn active_erasure_span_id(&self, qubit: usize) -> Option<String> {
+        self.active_erasure_span
+            .get(qubit)
+            .copied()
+            .flatten()
+            .and_then(|idx| self.trace.erasure_spans.get(idx))
+            .map(|span| span.id.clone())
+    }
+
+    fn note_qubit_activity(&mut self, context: &ExecutionTraversalContext, qubit: usize) {
+        if !self.trace_enabled {
+            return;
+        }
+        if let Some(slot) = self.first_op_on_qubit.get_mut(qubit)
+            && slot.is_none()
+        {
+            *slot = Some((context.op_path.clone(), context.repeat_iterations.clone()));
+        }
+    }
+
+    fn open_atom_loss_span(&mut self, context: &ExecutionTraversalContext, qubit: usize) {
+        if !self.trace_enabled {
+            return;
+        }
+        self.note_qubit_activity(context, qubit);
+        let model = NeutralAtomLossModel;
+        if self.trace.platform.is_none() {
+            self.trace.platform = Some(model.platform_id().to_string());
+        }
+        let idx = self.trace.erasure_spans.len();
+        self.trace.erasure_spans.push(ErasureSpan {
+            id: format!("es{idx}"),
+            qubit: qubit as u32,
+            defect_kind: model.defect_kind().to_string(),
+            phase: ErasureSpanPhase::Latent,
+            visibility: TraceVisibility::Private,
+            start_op_path: context.op_path.clone(),
+            start_repeat_iterations: context.repeat_iterations.clone(),
+            end_op_path: None,
+            end_repeat_iterations: Vec::new(),
+            resolution: None,
+            label: Some(model.defect_label().to_string()),
+        });
+        if let Some(slot) = self.active_erasure_span.get_mut(qubit) {
+            *slot = Some(idx);
+        }
+    }
+
+    fn close_erasure_span_on_reset(
+        &mut self,
+        context: &ExecutionTraversalContext,
+        qubit: usize,
+        resolution: &str,
+    ) {
+        if !self.trace_enabled {
+            return;
+        }
+        self.note_qubit_activity(context, qubit);
+        if let Some(idx) = self.active_erasure_span.get_mut(qubit).and_then(Option::take)
+            && let Some(span) = self.trace.erasure_spans.get_mut(idx)
+        {
+            span.end_op_path = Some(context.op_path.clone());
+            span.end_repeat_iterations = context.repeat_iterations.clone();
+            span.resolution = Some(resolution.to_string());
+        }
+        if let Some(slot) = self.last_clear_site.get_mut(qubit) {
+            *slot = Some((context.op_path.clone(), context.repeat_iterations.clone()));
+        }
+    }
+
+    fn record_loss_visible_herald(
+        &mut self,
+        context: &ExecutionTraversalContext,
+        instr_name: &str,
+        target_slot: usize,
+        qubit: usize,
+        loss_flag: bool,
+        resets_qubit: bool,
+    ) {
+        if !self.trace_enabled {
+            return;
+        }
+        self.note_qubit_activity(context, qubit);
+        let span_id = self.active_erasure_span_id(qubit);
+        let classification = if loss_flag {
+            HeraldClassification::TruePositive
+        } else {
+            HeraldClassification::TrueNegative
+        };
+        if loss_flag {
+            if self.trace.platform.is_none() {
+                self.trace.platform = Some(NeutralAtomLossModel.platform_id().to_string());
+            }
+            self.trace.herald_events.push(HeraldCheckEvent {
+                op_path: context.op_path.clone(),
+                repeat_iterations: context.repeat_iterations.clone(),
+                instr_name: instr_name.to_string(),
+                target_slot,
+                target_qubit: qubit as u32,
+                classification,
+                public_flag: true,
+                private_erased: true,
+                span_id: span_id.clone(),
+                label: Some("L=1".to_string()),
+                public_label: Some("L=1".to_string()),
+            });
+            let (win_start_path, win_start_rep) = self
+                .last_clear_site
+                .get(qubit)
+                .and_then(|s| s.clone())
+                .or_else(|| self.first_op_on_qubit.get(qubit).and_then(|s| s.clone()))
+                .unwrap_or_else(|| (context.op_path.clone(), context.repeat_iterations.clone()));
+            let bw_idx = self.trace.backtrack_windows.len();
+            self.trace.backtrack_windows.push(BacktrackWindow {
+                id: format!("bw{bw_idx}"),
+                qubit: qubit as u32,
+                window_start_op_path: win_start_path,
+                window_start_repeat_iterations: win_start_rep,
+                herald_op_path: context.op_path.clone(),
+                herald_repeat_iterations: context.repeat_iterations.clone(),
+                label: Some("possible loss window".to_string()),
+                causal_span_id: span_id,
+            });
+        }
+        if resets_qubit {
+            self.close_erasure_span_on_reset(context, qubit, "reset_0");
+        } else if loss_flag {
+            if let Some(idx) = self.active_erasure_span.get(qubit).copied().flatten()
+                && let Some(span) = self.trace.erasure_spans.get_mut(idx)
+            {
+                span.end_op_path = Some(context.op_path.clone());
+                span.end_repeat_iterations = context.repeat_iterations.clone();
+                span.resolution = Some("terminal_readout".to_string());
+            }
+        } else if let Some(slot) = self.last_clear_site.get_mut(qubit) {
+            *slot = Some((context.op_path.clone(), context.repeat_iterations.clone()));
+        }
+    }
+
+    fn record_op_pre_trace(
+        &mut self,
+        context: &ExecutionTraversalContext,
+        name: &str,
+        targets: &[StimTarget],
+    ) {
+        if !self.trace_enabled {
+            return;
+        }
+        if !matches!(
+            name,
+            "QUBIT_COORDS" | "SHIFT_COORDS" | "TICK" | "DETECTOR" | "OBSERVABLE_INCLUDE"
+        ) {
+            for target in targets {
+                if let Some(q) = target.qubit_index() {
+                    self.note_qubit_activity(context, q as usize);
+                }
+            }
+        }
+        if is_single_qubit_skippable_gate(name) {
+            for (slot, target) in targets.iter().enumerate() {
+                if let Some(q) = target.qubit_index() {
+                    let qu = q as usize;
+                    if self.lost.get(qu).copied().unwrap_or(false) {
+                        let span_id = self.active_erasure_span_id(qu);
+                        self.trace.gate_effects.push(GateEffectEvent {
+                            op_path: context.op_path.clone(),
+                            repeat_iterations: context.repeat_iterations.clone(),
+                            instr_name: name.to_string(),
+                            target_slots: vec![slot],
+                            target_qubits: vec![q],
+                            effect: GateEffectKind::Skipped,
+                            caused_by_qubits: vec![q],
+                            span_id,
+                            label: Some("SKIPPED".to_string()),
+                            visibility: TraceVisibility::Private,
+                        });
+                    }
+                }
+            }
+        } else if is_two_qubit_skippable_gate(name) {
+            for (pair_idx, pair) in targets.chunks_exact(2).enumerate() {
+                let first_slot = pair_idx * 2;
+                let qa = pair[0].qubit_index();
+                let qb = pair[1].qubit_index();
+                let a_lost = qa.is_some_and(|q| self.lost.get(q as usize).copied().unwrap_or(false));
+                let b_lost = qb.is_some_and(|q| self.lost.get(q as usize).copied().unwrap_or(false));
+                if a_lost || b_lost {
+                    let mut target_qubits = Vec::new();
+                    let mut caused_by = Vec::new();
+                    let mut span_id = None;
+                    if let Some(q) = qa {
+                        target_qubits.push(q);
+                        if a_lost {
+                            caused_by.push(q);
+                            span_id = span_id.or_else(|| self.active_erasure_span_id(q as usize));
+                        }
+                    }
+                    if let Some(q) = qb {
+                        target_qubits.push(q);
+                        if b_lost {
+                            caused_by.push(q);
+                            span_id = span_id.or_else(|| self.active_erasure_span_id(q as usize));
+                        }
+                    }
+                    self.trace.gate_effects.push(GateEffectEvent {
+                        op_path: context.op_path.clone(),
+                        repeat_iterations: context.repeat_iterations.clone(),
+                        instr_name: name.to_string(),
+                        target_slots: vec![first_slot, first_slot + 1],
+                        target_qubits,
+                        effect: GateEffectKind::Skipped,
+                        caused_by_qubits: caused_by,
+                        span_id,
+                        label: Some("SKIPPED".to_string()),
+                        visibility: TraceVisibility::Private,
+                    });
+                }
+            }
         }
     }
 
@@ -554,6 +780,9 @@ fn execute_op(
     rng: &mut ExecutionRandom<'_>,
     sweep_bits: Option<&[bool]>,
 ) -> Result<(), String> {
+    if exec.trace_enabled {
+        exec.record_op_pre_trace(context, name, targets);
+    }
     match name {
         "I" | "I_ERROR" | "II_ERROR" => {}
         "H" => {
@@ -852,6 +1081,7 @@ fn execute_op(
                     outcome,
                     MeasurementComponent::Value,
                 );
+                exec.close_erasure_span_on_reset(context, q, "reset_0");
             }
         }
         "MRX" => {
@@ -876,6 +1106,7 @@ fn execute_op(
                     outcome,
                     MeasurementComponent::Value,
                 );
+                exec.close_erasure_span_on_reset(context, q, "reset_0");
             }
         }
         "MRY" => {
@@ -900,6 +1131,7 @@ fn execute_op(
                     outcome,
                     MeasurementComponent::Value,
                 );
+                exec.close_erasure_span_on_reset(context, q, "reset_0");
             }
         }
         "ML" | "MZL" | "MXL" | "MYL" | "MRL" | "MRZL" | "MRXL" | "MRYL" => {
@@ -1009,6 +1241,14 @@ fn execute_op(
                     value,
                     MeasurementComponent::Value,
                 );
+                exec.record_loss_visible_herald(
+                    context,
+                    name,
+                    target_slot,
+                    q,
+                    reported_loss,
+                    matches!(name, "MRL" | "MRZL" | "MRXL" | "MRYL"),
+                );
             }
         }
         "MPAD" => {
@@ -1055,6 +1295,7 @@ fn execute_op(
                 exec.lost[q] = false;
                 rng.prepare_intrinsic(context, &[target_slot], 0);
                 exec.state.reset_z(q, rng);
+                exec.close_erasure_span_on_reset(context, q, "reset_0");
             }
         }
         "RX" => {
@@ -1062,6 +1303,7 @@ fn execute_op(
                 exec.lost[q] = false;
                 rng.prepare_intrinsic(context, &[target_slot], 0);
                 exec.state.reset_x(q, rng);
+                exec.close_erasure_span_on_reset(context, q, "reset_0");
             }
         }
         "RY" => {
@@ -1069,6 +1311,7 @@ fn execute_op(
                 exec.lost[q] = false;
                 rng.prepare_intrinsic(context, &[target_slot], 0);
                 exec.state.reset_y(q, rng);
+                exec.close_erasure_span_on_reset(context, q, "reset_0");
             }
         }
         "LOSS" => {
@@ -1105,6 +1348,7 @@ fn execute_op(
                             vec![q as u32],
                             "L",
                         );
+                        exec.open_atom_loss_span(context, q);
                     }
                 } else if outcome != NoiseOutcome::Identity {
                     return Err(format!("invalid override {} for LOSS", outcome.label()));
@@ -2315,6 +2559,60 @@ fn qubits_with_inversion_pairs(
         return Err("odd number of targets for pair measurement".to_string());
     }
     Ok(flat.chunks(2).map(|c| (c[0], c[1])).collect())
+}
+
+fn is_single_qubit_skippable_gate(name: &str) -> bool {
+    matches!(
+        name,
+        "H" | "H_XY"
+            | "H_YZ"
+            | "S"
+            | "SQRT_Z"
+            | "S_DAG"
+            | "SQRT_Z_DAG"
+            | "SQRT_X"
+            | "SQRT_X_DAG"
+            | "SQRT_Y"
+            | "SQRT_Y_DAG"
+            | "X"
+            | "Y"
+            | "Z"
+            | "C_XYZ"
+            | "C_ZYX"
+            | "C_NXYZ"
+            | "C_NZYX"
+            | "C_XNYZ"
+            | "C_XYNZ"
+            | "C_ZNYX"
+            | "C_ZYNX"
+            | "H_NXY"
+            | "H_NXZ"
+            | "H_NYZ"
+    )
+}
+
+fn is_two_qubit_skippable_gate(name: &str) -> bool {
+    matches!(
+        name,
+        "CX" | "CNOT"
+            | "ZCX"
+            | "CY"
+            | "ZCY"
+            | "CZ"
+            | "ZCZ"
+            | "XCX"
+            | "XCY"
+            | "XCZ"
+            | "YCX"
+            | "YCY"
+            | "YCZ"
+            | "SWAP"
+            | "ISWAP"
+            | "ISWAP_DAG"
+            | "CXSWAP"
+            | "SWAPCX"
+            | "CZSWAP"
+    )
 }
 
 fn for_each_present_qubit<F: FnMut(usize)>(

@@ -4135,6 +4135,45 @@
         5,
         14,
         11
+      ],
+      "annotations": [
+        {
+          "kind": "marker",
+          "target_slots": [
+            6,
+            7
+          ],
+          "label": "SKIPPED",
+          "style": {
+            "preset": "warning",
+            "color": "#64748b",
+            "highlight": true
+          },
+          "tags": [
+            "sample-trace",
+            "gate-effect",
+            "skipped"
+          ],
+          "context": {
+            "annotation_kind": "gate_effect",
+            "caused_by_qubits": [
+              0
+            ],
+            "effect": "skipped",
+            "instr_name": "CX",
+            "op_path": [
+              229
+            ],
+            "query_kind": "sample_trace",
+            "repeat_iterations": [],
+            "span_id": "es1",
+            "target_qubits": [
+              2,
+              0
+            ],
+            "visibility": "private"
+          }
+        }
       ]
     },
     {
@@ -5984,5 +6023,55 @@
   ],
   "metadata": {
     "framework": "rstim"
+  },
+  "extensions": {
+    "delayed_erasure": {
+      "model_label": "Neutral-Atom Loss (LOSS / ML / MRL)",
+      "platform": "neutral_atom",
+      "spans": [
+        {
+          "defect_kind": "atom_loss",
+          "end_op_path": [
+            112
+          ],
+          "id": "es0",
+          "label": "atom lost",
+          "phase": "latent",
+          "qubit": 16,
+          "resolution": "reset_0",
+          "start_op_path": [
+            84
+          ],
+          "visibility": "private"
+        },
+        {
+          "defect_kind": "atom_loss",
+          "end_op_path": [
+            259
+          ],
+          "id": "es1",
+          "label": "atom lost",
+          "phase": "latent",
+          "qubit": 0,
+          "resolution": "reset_0",
+          "start_op_path": [
+            226
+          ],
+          "visibility": "private"
+        },
+        {
+          "defect_kind": "atom_loss",
+          "id": "es2",
+          "label": "atom lost",
+          "phase": "latent",
+          "qubit": 7,
+          "start_op_path": [
+            238
+          ],
+          "visibility": "private"
+        }
+      ],
+      "version": "1.0"
+    }
   }
 }

@@ -439,6 +439,22 @@ This standard does not mandate a single renderer, but it is designed to support:
 
 Renderers SHOULD treat `detector`, `observable_include`, `qubit_coords`, and `shift_coords` as annotation-like elements rather than ordinary gate boxes. Renderers MAY expand `repeat` blocks for display, but serialized documents SHOULD preserve the nested structure.
 
+### Delayed-Erasure Extension (`extensions.delayed_erasure`)
+
+Sampled delayed-erasure circuits (such as neutral-atom loss with `LOSS` / `ML` / `MRL` or dual-rail erasure traces) MAY attach a structured `extensions.delayed_erasure` object and per-operation `annotations` entries so renderers can present both a **Private Truth View** and a **Public Decoder View**:
+
+- `extensions.delayed_erasure`:
+  - `version` (string): Extension schema version, currently `"1.0"`.
+  - `platform` (string): Hardware erasure platform identifier (for example `"neutral_atom"`).
+  - `model_label` (optional string): Human-readable model label rendered in the diagram subtitle.
+  - `qubit_labels` (optional object): Map from stringified qubit index to display label.
+  - `spans` (optional array): Private latent or pending-recovery erasure intervals (`id`, `qubit`, `defect_kind`, `phase`, `visibility`, `start_op_path`, optional `start_repeat_iterations`, optional `end_op_path`, optional `end_repeat_iterations`, optional `resolution`, optional `label`).
+  - `backtrack_windows` (optional array): Public decoder-facing uncertainty intervals (`id`, `qubit`, `window_start_op_path`, optional `window_start_repeat_iterations`, `herald_op_path`, optional `herald_repeat_iterations`, optional `label`, optional `causal_span_id`).
+  - `feedback_links` (optional array): Classical feedback links from a herald check to a delayed recovery operation (`id`, `qubit`, `check_op_path`, optional `check_repeat_iterations`, `recovery_op_path`, optional `recovery_repeat_iterations`, `delay_ticks`, `is_false_positive`, optional `span_id`, optional `label`).
+- Operation `annotations` conventions:
+  - `gate-effect`: Private per-operation marker with `tags` including `"gate-effect"` and `context.effect` (such as `"skipped"` or `"partner_noise"`) plus `context.visibility: "private"`.
+  - `erasure-herald`: Herald check marker with `tags` including `"erasure-herald"` and `context` fields (`classification`, `public_flag`, `private_erased`, optional `public_label`, optional `span_id`). In Public Decoder View, renderers MUST hide `public_flag: false` entries, display `public_label`, and omit private classification tags and `span_id` attributes from the public output.
+
 ## Compatibility Notes
 
 - Tools that only understand generic circuits MAY ignore unknown extension operations, provided they do not claim full semantic fidelity.

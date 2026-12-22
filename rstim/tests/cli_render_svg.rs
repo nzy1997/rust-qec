@@ -522,3 +522,365 @@ fn render_svg_documented_workflow_matches_cli() {
     let protected_text = std::fs::read_to_string(protected_output.path()).unwrap();
     assert_eq!(protected_text, "existing svg should remain");
 }
+
+
+#[test]
+fn render_svg_supports_private_and_public_delayed_erasure_views_for_stim_and_qp101() {
+    let stim_circuit = "R 0 1\nLOSS(1) 0\nH 0\nCX 0 1\nMRL 0\nM 1\nDETECTOR rec[-2]\n";
+
+    let priv_out = run_render_svg_with_stdin_args(
+        &["--sample_shot", "--seed", "7", "--visibility", "private"],
+        stim_circuit,
+    );
+    assert!(
+        priv_out.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&priv_out.stderr)
+    );
+    let priv_svg = String::from_utf8(priv_out.stdout).unwrap();
+    for marker in [
+        "data-visibility=\"private\"",
+        "erasure-span-latent",
+        "gate-skipped",
+        "skip-cross",
+        ">L</text>",
+    ] {
+        assert!(
+            priv_svg.contains(marker),
+            "private atom-loss SVG missing {marker}: {priv_svg}"
+        );
+    }
+    assert!(
+        !priv_svg.contains("backtrack-window"),
+        "private view should not draw public backtrack windows: {priv_svg}"
+    );
+
+    let pub_out = run_render_svg_with_stdin_args(
+        &["--sample_shot", "--seed", "7", "--visibility", "public"],
+        stim_circuit,
+    );
+    assert!(
+        pub_out.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&pub_out.stderr)
+    );
+    let pub_svg = String::from_utf8(pub_out.stdout).unwrap();
+    for marker in [
+        "data-visibility=\"public\"",
+        "backtrack-window",
+        "L=1 | M=1[L]",
+    ] {
+        assert!(
+            pub_svg.contains(marker),
+            "public atom-loss SVG missing {marker}: {pub_svg}"
+        );
+    }
+    for hidden in ["erasure-span-latent", "gate-skipped", ">L</text>"] {
+        assert!(
+            !pub_svg.contains(hidden),
+            "public view must hide private marker {hidden}: {pub_svg}"
+        );
+    }
+
+    let dual_rail_qp101 = r##"{
+  "standard": "QP101-ZY",
+  "version": "1.0",
+  "num_qubits": 2,
+  "operations": [
+    { "type": "gate", "gate": "R", "targets": [0, 1] },
+    {
+      "type": "gate",
+      "gate": "CZ",
+      "targets": [0, 1],
+      "annotations": [
+        {
+          "kind": "marker",
+          "target_slots": [0],
+          "label": "CZ-loss",
+          "style": { "preset": "danger", "color": "#dc2626", "highlight": true },
+          "tags": ["sample-trace"],
+          "context": { "annotation_kind": "noise", "visibility": "private", "span_id": "es0" }
+        }
+      ]
+    },
+    {
+      "type": "gate",
+      "gate": "CZ",
+      "targets": [0, 1],
+      "annotations": [
+        {
+          "kind": "marker",
+          "target_slots": [0, 1],
+          "label": "SKIPPED",
+          "tags": ["sample-trace", "gate-effect", "skipped"],
+          "context": { "effect": "skipped", "visibility": "private", "span_id": "es0" }
+        },
+        {
+          "kind": "marker",
+          "target_slots": [1],
+          "label": "partner Z",
+          "style": { "preset": "danger", "color": "#c2410c", "highlight": true },
+          "tags": ["sample-trace", "gate-effect", "partner_noise"],
+          "context": { "effect": "partner_noise", "visibility": "private", "span_id": "es0" }
+        }
+      ]
+    },
+    {
+      "type": "gate",
+      "gate": "CHECK",
+      "targets": [0, 1],
+      "annotations": [
+        {
+          "kind": "marker",
+          "target_slots": [0],
+          "label": "TP",
+          "style": { "preset": "info", "color": "#0284c7", "highlight": true },
+          "tags": ["sample-trace", "erasure-herald", "true_positive"],
+          "context": {
+            "annotation_kind": "erasure_herald",
+            "classification": "true_positive",
+            "public_flag": true,
+            "private_erased": true,
+            "public_label": "FLAG",
+            "span_id": "es0"
+          }
+        },
+        {
+          "kind": "marker",
+          "target_slots": [1],
+          "label": "FP!",
+          "style": { "preset": "danger", "color": "#d97706", "highlight": true },
+          "tags": ["sample-trace", "erasure-herald", "false_positive"],
+          "context": {
+            "annotation_kind": "erasure_herald",
+            "classification": "false_positive",
+            "public_flag": true,
+            "private_erased": false,
+            "public_label": "FLAG"
+          }
+        }
+      ]
+    },
+    {
+      "type": "gate",
+      "gate": "REPREPARE",
+      "targets": [0, 1],
+      "display": { "label": "I/2" }
+    }
+  ],
+  "extensions": {
+    "delayed_erasure": {
+      "version": "1.0",
+      "platform": "dual_rail_sws",
+      "model_label": "Dual-Rail SWS (twice check)",
+      "qubit_labels": { "0": "D0", "1": "A0" },
+      "spans": [
+        {
+          "id": "es0",
+          "qubit": 0,
+          "defect_kind": "dual_rail_vacuum",
+          "phase": "latent",
+          "visibility": "private",
+          "start_op_path": [1],
+          "end_op_path": [4],
+          "resolution": "reprepare_mixed",
+          "label": "vacuum |00>"
+        }
+      ],
+      "backtrack_windows": [
+        {
+          "id": "bw0",
+          "qubit": 0,
+          "window_start_op_path": [0],
+          "herald_op_path": [3],
+          "label": "uncertainty window",
+          "causal_span_id": "es0"
+        }
+      ]
+    }
+  }
+}"##;
+
+    let dr_priv = run_render_svg_with_stdin_args(
+        &["--in_format", "qp101", "--visibility", "private"],
+        dual_rail_qp101,
+    );
+    assert!(
+        dr_priv.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&dr_priv.stderr)
+    );
+    let dr_priv_svg = String::from_utf8(dr_priv.stdout).unwrap();
+    for marker in [
+        ">D0</text>",
+        ">A0</text>",
+        "Dual-Rail SWS (twice check)",
+        "erasure-span-latent",
+        "gate-skipped",
+        ">CZ-loss</text>",
+        ">partner Z</text>",
+        ">TP</text>",
+        ">FP!</text>",
+        ">I/2</text>",
+    ] {
+        assert!(
+            dr_priv_svg.contains(marker),
+            "dual-rail private SVG missing {marker}: {dr_priv_svg}"
+        );
+    }
+
+    let dr_pub = run_render_svg_with_stdin_args(
+        &["--in_format", "qp101", "--visibility", "public"],
+        dual_rail_qp101,
+    );
+    assert!(
+        dr_pub.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&dr_pub.stderr)
+    );
+    let dr_pub_svg = String::from_utf8(dr_pub.stdout).unwrap();
+    assert_eq!(
+        dr_pub_svg.matches(">FLAG</text>").count(),
+        2,
+        "public view should show both TP and FP identically as FLAG: {dr_pub_svg}"
+    );
+    assert!(dr_pub_svg.contains("backtrack-window"));
+    for hidden in [
+        "erasure-span-latent",
+        "gate-skipped",
+        ">CZ-loss</text>",
+        ">partner Z</text>",
+        ">TP</text>",
+        ">FP!</text>",
+        "true_positive",
+        "false_positive",
+        "data-span-id=",
+    ] {
+        assert!(
+            !dr_pub_svg.contains(hidden),
+            "dual-rail public SVG must hide private marker {hidden}: {dr_pub_svg}"
+        );
+    }
+
+    let rejected = run_render_svg_with_stdin_args(
+        &["--in_format", "qp101", "--sample_shot"],
+        dual_rail_qp101,
+    );
+    assert!(
+        !rejected.status.success(),
+        "--sample_shot with qp101 JSON must fail"
+    );
+}
+
+#[test]
+fn render_svg_controlled_gate_aliases_and_lane0_feedback_link_layout() {
+    let qp101 = r##"{
+  "standard": "QP101-ZY",
+  "version": "1.0",
+  "num_qubits": 2,
+  "operations": [
+    {
+      "type": "gate",
+      "gate": "CNOT",
+      "targets": [0, 1],
+      "annotations": [
+        {
+          "kind": "marker",
+          "target_slots": [0],
+          "label": "cnot-tag"
+        }
+      ]
+    },
+    {
+      "type": "gate",
+      "gate": "M",
+      "targets": [0]
+    },
+    {
+      "type": "gate",
+      "gate": "CX",
+      "targets": [],
+      "raw_targets": [
+        { "kind": "rec", "offset": -1 },
+        { "kind": "qubit", "index": 1 }
+      ],
+      "annotations": [
+        {
+          "kind": "marker",
+          "target_slots": [1],
+          "label": "classical-cx-tag"
+        }
+      ]
+    },
+    {
+      "type": "gate",
+      "gate": "CHECK",
+      "targets": [0]
+    },
+    {
+      "type": "gate",
+      "gate": "REPREPARE",
+      "targets": [0],
+      "display": { "label": "I/2" }
+    }
+  ],
+  "extensions": {
+    "delayed_erasure": {
+      "version": "1.0",
+      "platform": "dual_rail_sws",
+      "model_label": "Dual-Rail",
+      "feedback_links": [
+        {
+          "id": "fb0",
+          "qubit": 0,
+          "check_op_path": [3],
+          "recovery_op_path": [4],
+          "delay_ticks": 1,
+          "is_false_positive": false,
+          "span_id": "es0"
+        }
+      ]
+    }
+  }
+}"##;
+
+    let priv_out = run_render_svg_with_stdin_args(
+        &["--in_format", "qp101", "--visibility", "private"],
+        qp101,
+    );
+    assert!(
+        priv_out.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&priv_out.stderr)
+    );
+    let priv_svg = String::from_utf8(priv_out.stdout).unwrap();
+    assert_eq!(
+        priv_svg.matches(">marker: cnot-tag</text>").count(),
+        1,
+        "CNOT annotation should be rendered exactly once: {priv_svg}"
+    );
+    assert_eq!(
+        priv_svg.matches(">marker: classical-cx-tag</text>").count(),
+        1,
+        "classically-controlled CX annotation should not be dropped: {priv_svg}"
+    );
+    assert!(
+        priv_svg.contains("class=\"qp101-content\" transform=\"translate(0 16)\""),
+        "lane-0 feedback link should reserve top space below diagram subtitle: {priv_svg}"
+    );
+
+    let pub_out = run_render_svg_with_stdin_args(
+        &["--in_format", "qp101", "--visibility", "public"],
+        qp101,
+    );
+    assert!(
+        pub_out.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&pub_out.stderr)
+    );
+    let pub_svg = String::from_utf8(pub_out.stdout).unwrap();
+    assert!(
+        !pub_svg.contains("data-span-id="),
+        "public feedback link must not leak private data-span-id: {pub_svg}"
+    );
+}
