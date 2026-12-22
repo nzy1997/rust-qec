@@ -388,3 +388,16 @@ fn traced_atom_loss_records_erasure_span_skipped_gates_and_backtrack_window() {
         Some("es0")
     );
 }
+
+#[test]
+fn traced_atom_loss_backtrack_window_starts_at_prior_clear_ml_check() {
+    let instrs = parse_lines("H 0\nML 0\nLOSS(1) 0\nML 0\n").unwrap();
+    let mut ex = Executor::from_instrs(instrs).unwrap();
+    let mut rng = StdRng::seed_from_u64(5);
+
+    let (_out, trace) = ex.run_with_trace(&mut rng).unwrap();
+
+    assert_eq!(trace.backtrack_windows.len(), 1);
+    assert_eq!(trace.backtrack_windows[0].window_start_op_path, vec![1]);
+    assert_eq!(trace.backtrack_windows[0].herald_op_path, vec![3]);
+}

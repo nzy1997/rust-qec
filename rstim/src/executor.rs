@@ -543,7 +543,7 @@ impl ExecutionState {
         };
         if loss_flag {
             if self.trace.platform.is_none() {
-                self.trace.platform = Some("neutral_atom".to_string());
+                self.trace.platform = Some(NeutralAtomLossModel.platform_id().to_string());
             }
             self.trace.herald_events.push(HeraldCheckEvent {
                 op_path: context.op_path.clone(),
@@ -586,6 +586,8 @@ impl ExecutionState {
                 span.end_repeat_iterations = context.repeat_iterations.clone();
                 span.resolution = Some("terminal_readout".to_string());
             }
+        } else if let Some(slot) = self.last_clear_site.get_mut(qubit) {
+            *slot = Some((context.op_path.clone(), context.repeat_iterations.clone()));
         }
     }
 

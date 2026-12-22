@@ -280,7 +280,8 @@ fn render_svg_internal(
     let delayed = parse_delayed_erasure_extension(doc);
     let visible_columns = count_visible_columns(&doc.operations, doc.num_qubits)?.max(1);
     let width = LEFT_MARGIN + RIGHT_MARGIN + (visible_columns as i32 + 1) * COLUMN_GAP;
-    let top_reserve = repeat_label_top_reserve(&doc.operations);
+    let top_reserve = repeat_label_top_reserve(&doc.operations)
+        .max(delayed_erasure_top_reserve(delayed.as_ref()));
     let height = svg_height(doc)? + top_reserve;
     let mut out = String::new();
 
@@ -342,6 +343,14 @@ fn repeat_label_top_reserve(ops: &[Qp101Operation]) -> i32 {
         .iter()
         .any(|op| matches!(op, Qp101Operation::Repeat { .. }))
     {
+        REPEAT_LABEL_TOP_RESERVE
+    } else {
+        0
+    }
+}
+
+fn delayed_erasure_top_reserve(delayed: Option<&DelayedErasureExtension>) -> i32 {
+    if delayed.is_some_and(|ext| ext.feedback_links.iter().any(|link| link.qubit == 0)) {
         REPEAT_LABEL_TOP_RESERVE
     } else {
         0
@@ -854,13 +863,8 @@ fn render_backtrack_window(
     let y = lane_y(lane);
     let band_height = 40;
     let top = y - band_height / 2;
-    let causal_attr = window
-        .causal_span_id
-        .as_deref()
-        .map(|id| format!(" data-span-id=\"{}\"", escape_xml(id)))
-        .unwrap_or_default();
     out.push_str(&format!(
-        "<g class=\"backtrack-window\" data-window-id=\"{}\"{causal_attr} data-qubit=\"{}\" data-visibility=\"public\">\n",
+        "<g class=\"backtrack-window\" data-window-id=\"{}\" data-qubit=\"{}\" data-visibility=\"public\">\n",
         escape_xml(&window.id),
         window.qubit,
     ));
@@ -913,11 +917,14 @@ fn render_feedback_link(out: &mut String, link: &FeedbackLink, state: &RenderSta
         (SvgVisibility::Private, false) => "#7c3aed",
         (SvgVisibility::Public, _) => "#0284c7",
     };
-    let causal_attr = link
-        .span_id
-        .as_deref()
-        .map(|id| format!(" data-span-id=\"{}\"", escape_xml(id)))
-        .unwrap_or_default();
+    let causal_attr = if state.visibility == SvgVisibility::Private {
+        link.span_id
+            .as_deref()
+            .map(|id| format!(" data-span-id=\"{}\"", escape_xml(id)))
+            .unwrap_or_default()
+    } else {
+        String::new()
+    };
     out.push_str(&format!(
         "<g class=\"classical-feedback-link\" data-feedback-id=\"{}\"{causal_attr} data-qubit=\"{}\">\n",
         escape_xml(&link.id),
@@ -2551,9 +2558,11 @@ fn render_gate(
     let measurement_targets = measurement_targets(gate, targets, raw_targets, num_qubits, state)?;
 
     let visible_annotations = visible_annotations_owned(annotations, state.visibility);
+    let mut handled_annotations = false;
     match gate {
         "CX" | "CNOT" | "ZCX" | "CZ" | "ZCZ" if is_quantum_controlled_gate(gate, raw_targets) => {
             if let Some(pairs) = controlled_pairs(targets, controls, num_qubits, gate)? {
+                handled_annotations = true;
                 for (pair_idx, (control_lane, target_lane)) in pairs.iter().enumerate() {
                     let first_slot = pair_idx * 2;
                     let pair_annos: Vec<&Qp101Annotation> = visible_annotations
@@ -2582,6 +2591,7 @@ fn render_gate(
         }
         "SWAP" => {
             if let Some(pairs) = target_pairs(targets, num_qubits, gate)? {
+                handled_annotations = true;
                 for (pair_idx, (lane_a, lane_b)) in pairs.iter().enumerate() {
                     let first_slot = pair_idx * 2;
                     let pair_annos: Vec<&Qp101Annotation> = visible_annotations
@@ -2632,7 +2642,7 @@ fn render_gate(
         Some(gate),
         measurement_flip_interactions,
     );
-    if !matches!(gate, "CX" | "CZ" | "SWAP") {
+    if !handled_annotations {
         render_gate_annotations_with_line_offset_vis(
             out,
             x,
@@ -3058,7 +3068,7 @@ fn render_single_qubit_boxes_with_effects(
                     && (a.target_slots.is_empty() || a.target_slots.contains(&slot))
             });
             let (fill, stroke, needle_dx, needle_dash, span_attr) = match (visibility, herald_anno) {
-                (SvgVisibility::Public, Some(a)) => ("#e0f2fe", "#0284c7", 7, "", span_id_attr(a)),
+                (SvgVisibility::Public, Some(_)) => ("#e0f2fe", "#0284c7", 7, "", String::new()),
                 (SvgVisibility::Private, Some(a)) if a.tags.iter().any(|t| t == "false_positive") => {
                     ("#fef3c7", "#d97706", 7, "", span_id_attr(a))
                 }
@@ -4199,16 +4209,34 @@ fn annotation_svg_attrs_vis(annotation: &Qp101Annotation, visibility: SvgVisibil
         }
     }
     if !annotation.tags.is_empty() {
-        attrs.push(format!(
-            "data-annotation-tags=\"{}\"",
-            escape_xml(&annotation.tags.join(" "))
-        ));
+        let tags: Vec<&str> = if is_public_herald {
+            annotation
+                .tags
+                .iter()
+                .map(String::as_str)
+                .filter(|t| {
+                    !matches!(
+                        *t,
+                        "true_positive" | "false_positive" | "false_negative" | "true_negative"
+                    )
+                })
+                .collect()
+        } else {
+            annotation.tags.iter().map(String::as_str).collect()
+        };
+        if !tags.is_empty() {
+            attrs.push(format!(
+                "data-annotation-tags=\"{}\"",
+                escape_xml(&tags.join(" "))
+            ));
+        }
     }
-    if let Some(span_id) = annotation
-        .context
-        .as_ref()
-        .and_then(|c| c.get("span_id"))
-        .and_then(serde_json::Value::as_str)
+    if visibility == SvgVisibility::Private
+        && let Some(span_id) = annotation
+            .context
+            .as_ref()
+            .and_then(|c| c.get("span_id"))
+            .and_then(serde_json::Value::as_str)
     {
         attrs.push(format!("data-span-id=\"{}\"", escape_xml(span_id)));
     }
