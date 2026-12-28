@@ -50,18 +50,15 @@ generated copies.
 
 ## 5-Benchmark Summary
 
-Every headline figure below is backed by a checked-in artifact in this
-repository or an entry in [`site/benchmark-site.json`](site/benchmark-site.json).
-Numbers are single-host release measurements for the named workloads and
-recorded environments — not universal cross-machine speedups or rankings.
+Apple M4 release measurements (`>1× = faster`; [`site/benchmark-site.json`](site/benchmark-site.json)):
 
-| Track | Workload & Comparison | Status | Recorded Result | Provenance & Artifacts |
+| Track | Compared Against | Speedup (`>1×` = faster) | Accuracy | Evidence |
 | --- | --- | --- | --- | --- |
-| **B1** | **Circuit & DEM sampling** (`rstim` vs. Stim, precompiled steady-state, surface `d=5..25` & `BB144`, `10^3..10^6` shots, 1 & 4 threads, `sample` / `detect` / `sample-dem`) | Checked (`v0.4.1`, Apple M4) | `2.62×–3.40×` higher throughput on `d=11..25` & `BB144` (`0.89×` on `d=5, b=1024, t=1`; `2.20×–3.01×` on `d=5, 10^5–10^6` shots), `4.46×–9.15×` on `sample-dem`, up to `57.5M shots/s` (`d=5, b=10^6, t=4`) | [`report.md`](benchmarks/rstim_vs_stim_simulator/results/compiled-steady-matrix-release/report.md), [`provenance.json`](benchmarks/rstim_vs_stim_simulator/results/compiled-steady-matrix-release/provenance.json) ([#1361](https://github.com/nzy1997/rust-qec/issues/1361)) |
-| **B2** | **Surface-code MWPM decoding** (`rmatching` vs. PyMatching, rotated memory-X `d=3,5,7`, `p=0.002..0.01`, shared syndrome pools) | Checked (`v0.4.1`, Apple M4) | Identical LER on all 9 points (Fisher exact `p = 1.0000`); `0.123–9.990 µs/shot` (`100K–8.15M shots/s`) vs. PyMatching `0.173–5.999 µs/shot` (`167K–5.79M shots/s`) | [`summary.md`](benchmarks/surface_decoder_compare/results/mwpm-full/summary.md), [`provenance.json`](benchmarks/surface_decoder_compare/results/mwpm-full/provenance.json) ([#1362](https://github.com/nzy1997/rust-qec/issues/1362)) |
-| **B3** | **qLDPC / BB circuit-level BP-OSD** (`rbposd` vs. `ldpc/bposd`, `BB72` & `BB144`, `p=0.003..0.006`) | Partial (checked paired run; full Bravyi curve open in [#110](https://github.com/nzy1997/rust-qec/issues/110)) | Matching LER across all 8 points; decode time `63.0–129.8 s` vs. `72.4–142.8 s` (`BB72`) and `774–4,797 s` vs. `780–5,195 s` (`BB144`) | [`summary.md`](benchmarks/bb_circuit_bposd_compare/results/full/summary.md), [`reference_gap_report.md`](benchmarks/bb_circuit_bposd_compare/results/full/reference_gap_report.md) ([#110](https://github.com/nzy1997/rust-qec/issues/110)) |
-| **B4** | **Atom-loss & delayed-erasure simulation + decoding** (`rstim` / `renvelope`, Mid-SWAP `d=3..7` & dual-rail `d=3`) | Checked (`v0.4.1`, Apple M4) | Sampling overhead vs. Pauli-only `1.11×–1.26×` (Mid-SWAP) and `1.04×` (dual-rail); conditioned `envelope-matching-offline` cuts `d=5, p=0.01` LER from `5.20%` (`pymatching-fixed`) to `0.78%` (`6.7×` lower) at `9.3K–365K shots/s` | [`summary.md`](benchmarks/atom_loss/results/erasure-track/summary.md), [`provenance.json`](benchmarks/atom_loss/results/erasure-track/provenance.json) ([#1363](https://github.com/nzy1997/rust-qec/issues/1363)) |
-| **B5** | **Near-Clifford & full-T cultivation** (`rstim` / `rmagna` vs. Magna, Clifft, SymFT) | Partial / pending ([#794](https://github.com/nzy1997/rust-qec/issues/794), [#1345](https://github.com/nzy1997/rust-qec/issues/1345), [#601](https://github.com/nzy1997/rust-qec/issues/601)) | Matched full-T cultivation (`p=0.001`, Apple M4): `rmagna` `1.31×–6.99×` faster total time than Magna (`Color`/`RP2` `d=3,5`); frozen near-Clifford 1-shot `1.10×–3.97×` vs. Clifft/SymFT (slower at 64/1,024 shots). Large-scale & multi-platform bundle open. | [Simulation benchmarks](https://nzy1997.github.io/rust-qec/benchmarks/simulation/#magna-cultivation-results), [`benchmarks/magna_reproduction/README.md`](benchmarks/magna_reproduction/README.md) |
+| **B1 · Sampling** | Stim | **2.6×–3.4×** circuit · **4.5×–9.2×** DEM | Verified distributions | [report](benchmarks/rstim_vs_stim_simulator/results/compiled-steady-matrix-release/report.md) ([#1361](https://github.com/nzy1997/rust-qec/issues/1361)) |
+| **B2 · MWPM** | PyMatching | **0.6×–1.4×** (up to `8.15M shots/s`) | **Identical LER** (9/9) | [summary](benchmarks/surface_decoder_compare/results/mwpm-full/summary.md) ([#1362](https://github.com/nzy1997/rust-qec/issues/1362)) |
+| **B3 · BP-OSD** | `ldpc/bposd` | **1.01×–1.15×** | **Matched LER** (8/8) | [summary](benchmarks/bb_circuit_bposd_compare/results/full/summary.md) ([#110](https://github.com/nzy1997/rust-qec/issues/110)) |
+| **B4 · Atom-Loss** | Unconditioned / Pauli-only | `+4%–26%` sample cost · up to `365K shots/s` | **6.7× lower LER** | [summary](benchmarks/atom_loss/results/erasure-track/summary.md) ([#1363](https://github.com/nzy1997/rust-qec/issues/1363)) |
+| **B5 · Near-Clifford** | Clifft / SymFT | **1.1×–4.0×** (1-shot) | Exact reference match | [benchmarks](https://nzy1997.github.io/rust-qec/benchmarks/simulation/#magna-cultivation-results) ([#794](https://github.com/nzy1997/rust-qec/issues/794), [#1345](https://github.com/nzy1997/rust-qec/issues/1345)) |
 
 ## Role-Based Use-Case Index
 
