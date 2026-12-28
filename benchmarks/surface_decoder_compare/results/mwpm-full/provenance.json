@@ -1,0 +1,264 @@
+{
+  "schema_version": 1,
+  "family_id": "surface-decoder-comparison",
+  "site_evidence_item": {
+    "id": "surface-decoder-mwpm-full",
+    "title": "Refreshed surface-code MWPM comparison (full)",
+    "status": "existing",
+    "tier": "full",
+    "artifacts": [
+      {
+        "path": "benchmarks/surface_decoder_compare/results/mwpm-full/results.csv",
+        "kind": "csv",
+        "checked": true
+      },
+      {
+        "path": "benchmarks/surface_decoder_compare/results/mwpm-full/summary.json",
+        "kind": "summary",
+        "checked": true
+      },
+      {
+        "path": "benchmarks/surface_decoder_compare/results/mwpm-full/surface_decoder_mwpm_compare.png",
+        "kind": "image",
+        "checked": true
+      },
+      {
+        "path": "benchmarks/surface_decoder_compare/results/mwpm-full/summary.md",
+        "kind": "report",
+        "checked": true
+      }
+    ],
+    "commands": [
+      "python3 -m benchmarks.surface_decoder_compare.mwpm_provenance run --tier full --output-dir benchmarks/surface_decoder_compare/results/mwpm-full --seed 12345"
+    ],
+    "provenance": {
+      "schema_version": 1,
+      "artifact_date": {
+        "status": "recorded",
+        "value": "2026-12-28T01:28:16Z"
+      },
+      "source_commit": {
+        "status": "recorded",
+        "value": "85f1f479c4ca7a1cd444ab65383be881887ef772"
+      },
+      "commands": {
+        "status": "recorded",
+        "value": [
+          "python3 -m benchmarks.surface_decoder_compare.mwpm_provenance run --tier full --output-dir benchmarks/surface_decoder_compare/results/mwpm-full --seed 12345"
+        ]
+      },
+      "os": {
+        "status": "recorded",
+        "value": "macOS 27.3.1 (build 26C91)"
+      },
+      "cpu_model": {
+        "status": "recorded",
+        "value": "Apple M4"
+      },
+      "rust_version": {
+        "status": "recorded",
+        "value": "rustc 1.93.1 (01f6ddf75 2026-02-11) (Homebrew)"
+      },
+      "python_version": {
+        "status": "recorded",
+        "value": "Python 3.14.7"
+      },
+      "dependency_versions": {
+        "status": "recorded",
+        "value": {
+          "stim": "1.15.0",
+          "pymatching": "2.3.1",
+          "sinter": "not_installed",
+          "numpy": "2.4.2",
+          "scipy": "1.17.1",
+          "rmatching": "0.4.1",
+          "rsinter": "0.4.1",
+          "rstim": "0.4.1",
+          "cargo": "cargo 1.93.1 (Homebrew)"
+        }
+      },
+      "external_repository_commits": {
+        "status": "recorded",
+        "value": []
+      },
+      "seed_policy": {
+        "status": "recorded",
+        "value": {
+          "sampler_seed": 12345,
+          "case_seed_formula": "seed + distance * 10000 + int(p * 1000000)",
+          "shared_shot_pool": true
+        }
+      },
+      "build_profile": {
+        "status": "recorded",
+        "value": {
+          "profile": "release",
+          "bridge_binary": "target/release/surface_decoder_compare_bridge",
+          "plotter_binary": "target/release/rsinter"
+        }
+      },
+      "shots_or_error_budget": {
+        "status": "recorded",
+        "value": {
+          "tier": "full",
+          "shots_budget": 10000,
+          "errors_budget": 200,
+          "batch_size": 256,
+          "distances": [
+            3,
+            5,
+            7
+          ],
+          "p_values": [
+            0.002,
+            0.005,
+            0.01
+          ]
+        }
+      },
+      "artifact_hashes": {
+        "status": "recorded",
+        "value": {
+          "benchmarks/surface_decoder_compare/results/mwpm-full/results.csv": {
+            "sha256": "95a06dd17bbaaae25a2f1fd7dc75df76e8e34cbc53d71e09818bcb1a46cfeff5"
+          },
+          "benchmarks/surface_decoder_compare/results/mwpm-full/summary.json": {
+            "sha256": "d60e6f3a0d4eab51e72bf49edb15addbfe92b10a6c23056037c44334a3c0f3da"
+          },
+          "benchmarks/surface_decoder_compare/results/mwpm-full/surface_decoder_mwpm_compare.png": {
+            "sha256": "617aae10df86172eed66f0b1eef3b63bc1a3bd90bb249721870a80e9d73c8fb9"
+          },
+          "benchmarks/surface_decoder_compare/results/mwpm-full/summary.md": {
+            "sha256": "7e3249752e37b3c3dda50d3758bab59066f6192c856b65ceec8459b42fe5496d"
+          }
+        }
+      }
+    },
+    "provenance_requirements": [
+      "OS",
+      "CPU model",
+      "Rust version",
+      "Python version",
+      "dependency versions",
+      "external repository commits",
+      "command line",
+      "seeds",
+      "build profile",
+      "shots or error budgets",
+      "date"
+    ],
+    "provenance_sources": [
+      "docs/showcases/benchmark-evidence.md",
+      "benchmarks/surface_decoder_compare/README.md",
+      "benchmarks/surface_decoder_compare/results/mwpm-full/provenance.json"
+    ],
+    "claims_limit": "Checked MWPM comparison artifacts document rmatching versus PyMatching on identical rotated surface-code memory-X syndrome streams in the recorded environment only.",
+    "caveats": [
+      "Timing reflects decode-only wall time for the recorded release binary and PyMatching wheel on one machine.",
+      "Logical error rates are paired on identical sampled syndrome batches and checked with Fisher exact tests."
+    ]
+  },
+  "provenance": {
+    "schema_version": 1,
+    "artifact_date": {
+      "status": "recorded",
+      "value": "2026-12-28T01:28:16Z"
+    },
+    "source_commit": {
+      "status": "recorded",
+      "value": "85f1f479c4ca7a1cd444ab65383be881887ef772"
+    },
+    "commands": {
+      "status": "recorded",
+      "value": [
+        "python3 -m benchmarks.surface_decoder_compare.mwpm_provenance run --tier full --output-dir benchmarks/surface_decoder_compare/results/mwpm-full --seed 12345"
+      ]
+    },
+    "os": {
+      "status": "recorded",
+      "value": "macOS 27.3.1 (build 26C91)"
+    },
+    "cpu_model": {
+      "status": "recorded",
+      "value": "Apple M4"
+    },
+    "rust_version": {
+      "status": "recorded",
+      "value": "rustc 1.93.1 (01f6ddf75 2026-02-11) (Homebrew)"
+    },
+    "python_version": {
+      "status": "recorded",
+      "value": "Python 3.14.7"
+    },
+    "dependency_versions": {
+      "status": "recorded",
+      "value": {
+        "stim": "1.15.0",
+        "pymatching": "2.3.1",
+        "sinter": "not_installed",
+        "numpy": "2.4.2",
+        "scipy": "1.17.1",
+        "rmatching": "0.4.1",
+        "rsinter": "0.4.1",
+        "rstim": "0.4.1",
+        "cargo": "cargo 1.93.1 (Homebrew)"
+      }
+    },
+    "external_repository_commits": {
+      "status": "recorded",
+      "value": []
+    },
+    "seed_policy": {
+      "status": "recorded",
+      "value": {
+        "sampler_seed": 12345,
+        "case_seed_formula": "seed + distance * 10000 + int(p * 1000000)",
+        "shared_shot_pool": true
+      }
+    },
+    "build_profile": {
+      "status": "recorded",
+      "value": {
+        "profile": "release",
+        "bridge_binary": "target/release/surface_decoder_compare_bridge",
+        "plotter_binary": "target/release/rsinter"
+      }
+    },
+    "shots_or_error_budget": {
+      "status": "recorded",
+      "value": {
+        "tier": "full",
+        "shots_budget": 10000,
+        "errors_budget": 200,
+        "batch_size": 256,
+        "distances": [
+          3,
+          5,
+          7
+        ],
+        "p_values": [
+          0.002,
+          0.005,
+          0.01
+        ]
+      }
+    },
+    "artifact_hashes": {
+      "status": "recorded",
+      "value": {
+        "benchmarks/surface_decoder_compare/results/mwpm-full/results.csv": {
+          "sha256": "95a06dd17bbaaae25a2f1fd7dc75df76e8e34cbc53d71e09818bcb1a46cfeff5"
+        },
+        "benchmarks/surface_decoder_compare/results/mwpm-full/summary.json": {
+          "sha256": "d60e6f3a0d4eab51e72bf49edb15addbfe92b10a6c23056037c44334a3c0f3da"
+        },
+        "benchmarks/surface_decoder_compare/results/mwpm-full/surface_decoder_mwpm_compare.png": {
+          "sha256": "617aae10df86172eed66f0b1eef3b63bc1a3bd90bb249721870a80e9d73c8fb9"
+        },
+        "benchmarks/surface_decoder_compare/results/mwpm-full/summary.md": {
+          "sha256": "7e3249752e37b3c3dda50d3758bab59066f6192c856b65ceec8459b42fe5496d"
+        }
+      }
+    }
+  }
+}

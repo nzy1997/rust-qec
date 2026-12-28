@@ -1,0 +1,390 @@
+{
+  "schema_version": 1,
+  "workload": "surface_code:rotated_memory_x",
+  "decoders": [
+    "rmatching",
+    "pymatching"
+  ],
+  "case_count": 9,
+  "all_ler_consistent": true,
+  "cases": [
+    {
+      "distance": 3,
+      "rounds": 3,
+      "p": 0.002,
+      "seed": 12345,
+      "num_dets": 24,
+      "num_obs": 1,
+      "rmatching": {
+        "backend": "native",
+        "shots_used": 10000,
+        "logical_errors": 13,
+        "logical_error_rate": 0.0013,
+        "wilson_95": [
+          0.0007599118725796527,
+          0.0022230881023331834
+        ],
+        "compile_us": 783.7919999999999,
+        "total_decode_us": 1227.6289999999997,
+        "decode_us_per_shot": 0.12276289999999997,
+        "shots_per_second": 8145783.4573800415
+      },
+      "pymatching": {
+        "backend": "native",
+        "shots_used": 10000,
+        "logical_errors": 13,
+        "logical_error_rate": 0.0013,
+        "wilson_95": [
+          0.0007599118725796527,
+          0.0022230881023331834
+        ],
+        "compile_us": 694.4999913685024,
+        "total_decode_us": 1726.580085232854,
+        "decode_us_per_shot": 0.1726580085232854,
+        "shots_per_second": 5791796.213525397
+      },
+      "comparison": {
+        "ler_diff_rmatching_minus_pymatching": 0.0,
+        "ler_fisher_p_value": 1.0,
+        "ler_consistent": true,
+        "rmatching_vs_pymatching_latency_ratio": 0.7110176993813967
+      }
+    },
+    {
+      "distance": 3,
+      "rounds": 3,
+      "p": 0.005,
+      "seed": 12345,
+      "num_dets": 24,
+      "num_obs": 1,
+      "rmatching": {
+        "backend": "native",
+        "shots_used": 10000,
+        "logical_errors": 57,
+        "logical_error_rate": 0.0057,
+        "wilson_95": [
+          0.004402415829723049,
+          0.007377204959527834
+        ],
+        "compile_us": 842.5,
+        "total_decode_us": 2488.707,
+        "decode_us_per_shot": 0.2488707,
+        "shots_per_second": 4018150.790751985
+      },
+      "pymatching": {
+        "backend": "native",
+        "shots_used": 10000,
+        "logical_errors": 57,
+        "logical_error_rate": 0.0057,
+        "wilson_95": [
+          0.004402415829723049,
+          0.007377204959527834
+        ],
+        "compile_us": 674.5840073563159,
+        "total_decode_us": 2563.7498474679887,
+        "decode_us_per_shot": 0.2563749847467989,
+        "shots_per_second": 3900536.5558095314
+      },
+      "comparison": {
+        "ler_diff_rmatching_minus_pymatching": 0.0,
+        "ler_fisher_p_value": 1.0,
+        "ler_consistent": true,
+        "rmatching_vs_pymatching_latency_ratio": 0.9707292630199071
+      }
+    },
+    {
+      "distance": 3,
+      "rounds": 3,
+      "p": 0.01,
+      "seed": 12345,
+      "num_dets": 24,
+      "num_obs": 1,
+      "rmatching": {
+        "backend": "native",
+        "shots_used": 8960,
+        "logical_errors": 201,
+        "logical_error_rate": 0.022433035714285714,
+        "wilson_95": [
+          0.019565253463283593,
+          0.025710141096638443
+        ],
+        "compile_us": 687.4169999999999,
+        "total_decode_us": 4188.079000000001,
+        "decode_us_per_shot": 0.4674195312500001,
+        "shots_per_second": 2139405.6797877974
+      },
+      "pymatching": {
+        "backend": "native",
+        "shots_used": 8960,
+        "logical_errors": 201,
+        "logical_error_rate": 0.022433035714285714,
+        "wilson_95": [
+          0.019565253463283593,
+          0.025710141096638443
+        ],
+        "compile_us": 683.707999996841,
+        "total_decode_us": 4047.627095133066,
+        "decode_us_per_shot": 0.45174409543895827,
+        "shots_per_second": 2213642.6576385093
+      },
+      "comparison": {
+        "ler_diff_rmatching_minus_pymatching": 0.0,
+        "ler_fisher_p_value": 1.0,
+        "ler_consistent": true,
+        "rmatching_vs_pymatching_latency_ratio": 1.0346998133883964
+      }
+    },
+    {
+      "distance": 5,
+      "rounds": 5,
+      "p": 0.002,
+      "seed": 12345,
+      "num_dets": 120,
+      "num_obs": 1,
+      "rmatching": {
+        "backend": "native",
+        "shots_used": 10000,
+        "logical_errors": 4,
+        "logical_error_rate": 0.0004,
+        "wilson_95": [
+          0.00015556283662307479,
+          0.0010281283353569795
+        ],
+        "compile_us": 3499.7079999999996,
+        "total_decode_us": 7282.0869999999995,
+        "decode_us_per_shot": 0.7282086999999999,
+        "shots_per_second": 1373232.7010100265
+      },
+      "pymatching": {
+        "backend": "native",
+        "shots_used": 10000,
+        "logical_errors": 4,
+        "logical_error_rate": 0.0004,
+        "wilson_95": [
+          0.00015556283662307479,
+          0.0010281283353569795
+        ],
+        "compile_us": 3100.499976426363,
+        "total_decode_us": 5669.580074027181,
+        "decode_us_per_shot": 0.5669580074027181,
+        "shots_per_second": 1763799.0590891968
+      },
+      "comparison": {
+        "ler_diff_rmatching_minus_pymatching": 0.0,
+        "ler_fisher_p_value": 1.0,
+        "ler_consistent": true,
+        "rmatching_vs_pymatching_latency_ratio": 1.284413819880567
+      }
+    },
+    {
+      "distance": 5,
+      "rounds": 5,
+      "p": 0.005,
+      "seed": 12345,
+      "num_dets": 120,
+      "num_obs": 1,
+      "rmatching": {
+        "backend": "native",
+        "shots_used": 10000,
+        "logical_errors": 44,
+        "logical_error_rate": 0.0044,
+        "wilson_95": [
+          0.0032794410394017762,
+          0.0059011781456128655
+        ],
+        "compile_us": 3112.75,
+        "total_decode_us": 15338.206000000002,
+        "decode_us_per_shot": 1.5338206,
+        "shots_per_second": 651966.7293554408
+      },
+      "pymatching": {
+        "backend": "native",
+        "shots_used": 10000,
+        "logical_errors": 44,
+        "logical_error_rate": 0.0044,
+        "wilson_95": [
+          0.0032794410394017762,
+          0.0059011781456128655
+        ],
+        "compile_us": 2145.834034308791,
+        "total_decode_us": 10162.0820350945,
+        "decode_us_per_shot": 1.01620820350945,
+        "shots_per_second": 984050.3122751073
+      },
+      "comparison": {
+        "ler_diff_rmatching_minus_pymatching": 0.0,
+        "ler_fisher_p_value": 1.0,
+        "ler_consistent": true,
+        "rmatching_vs_pymatching_latency_ratio": 1.5093566404039924
+      }
+    },
+    {
+      "distance": 5,
+      "rounds": 5,
+      "p": 0.01,
+      "seed": 12345,
+      "num_dets": 120,
+      "num_obs": 1,
+      "rmatching": {
+        "backend": "native",
+        "shots_used": 6400,
+        "logical_errors": 207,
+        "logical_error_rate": 0.03234375,
+        "wilson_95": [
+          0.02828226142775077,
+          0.03696630250181941
+        ],
+        "compile_us": 1382.5420000000001,
+        "total_decode_us": 13213.336,
+        "decode_us_per_shot": 2.0645837499999997,
+        "shots_per_second": 484359.1353462896
+      },
+      "pymatching": {
+        "backend": "native",
+        "shots_used": 6400,
+        "logical_errors": 207,
+        "logical_error_rate": 0.03234375,
+        "wilson_95": [
+          0.02828226142775077,
+          0.03696630250181941
+        ],
+        "compile_us": 1396.9999854452908,
+        "total_decode_us": 11017.834825906903,
+        "decode_us_per_shot": 1.7215366915479535,
+        "shots_per_second": 580876.3791730923
+      },
+      "comparison": {
+        "ler_diff_rmatching_minus_pymatching": 0.0,
+        "ler_fisher_p_value": 1.0,
+        "ler_consistent": true,
+        "rmatching_vs_pymatching_latency_ratio": 1.1992679331996048
+      }
+    },
+    {
+      "distance": 7,
+      "rounds": 7,
+      "p": 0.002,
+      "seed": 12345,
+      "num_dets": 336,
+      "num_obs": 1,
+      "rmatching": {
+        "backend": "native",
+        "shots_used": 10000,
+        "logical_errors": 1,
+        "logical_error_rate": 0.0001,
+        "wilson_95": [
+          1.765267360112231e-05,
+          0.0005662688974013381
+        ],
+        "compile_us": 4032.292,
+        "total_decode_us": 9518.376999999999,
+        "decode_us_per_shot": 0.9518376999999999,
+        "shots_per_second": 1050599.2775869248
+      },
+      "pymatching": {
+        "backend": "native",
+        "shots_used": 10000,
+        "logical_errors": 1,
+        "logical_error_rate": 0.0001,
+        "wilson_95": [
+          1.765267360112231e-05,
+          0.0005662688974013381
+        ],
+        "compile_us": 4223.208990879357,
+        "total_decode_us": 8873.834041878581,
+        "decode_us_per_shot": 0.8873834041878581,
+        "shots_per_second": 1126908.6116335585
+      },
+      "comparison": {
+        "ler_diff_rmatching_minus_pymatching": 0.0,
+        "ler_fisher_p_value": 1.0,
+        "ler_consistent": true,
+        "rmatching_vs_pymatching_latency_ratio": 1.0726341010074794
+      }
+    },
+    {
+      "distance": 7,
+      "rounds": 7,
+      "p": 0.005,
+      "seed": 12345,
+      "num_dets": 336,
+      "num_obs": 1,
+      "rmatching": {
+        "backend": "native",
+        "shots_used": 10000,
+        "logical_errors": 29,
+        "logical_error_rate": 0.0029,
+        "wilson_95": [
+          0.0020199966335610452,
+          0.004161774546565626
+        ],
+        "compile_us": 8550.583,
+        "total_decode_us": 39308.37700000001,
+        "decode_us_per_shot": 3.930837700000001,
+        "shots_per_second": 254398.6997987731
+      },
+      "pymatching": {
+        "backend": "native",
+        "shots_used": 10000,
+        "logical_errors": 29,
+        "logical_error_rate": 0.0029,
+        "wilson_95": [
+          0.0020199966335610452,
+          0.004161774546565626
+        ],
+        "compile_us": 4435.874987393618,
+        "total_decode_us": 24587.08139602095,
+        "decode_us_per_shot": 2.458708139602095,
+        "shots_per_second": 406717.65139307466
+      },
+      "comparison": {
+        "ler_diff_rmatching_minus_pymatching": 0.0,
+        "ler_fisher_p_value": 1.0,
+        "ler_consistent": true,
+        "rmatching_vs_pymatching_latency_ratio": 1.5987410773513557
+      }
+    },
+    {
+      "distance": 7,
+      "rounds": 7,
+      "p": 0.01,
+      "seed": 12345,
+      "num_dets": 336,
+      "num_obs": 1,
+      "rmatching": {
+        "backend": "native",
+        "shots_used": 5632,
+        "logical_errors": 205,
+        "logical_error_rate": 0.03639914772727273,
+        "wilson_95": [
+          0.03181546078616787,
+          0.041614826748444744
+        ],
+        "compile_us": 9791.584,
+        "total_decode_us": 56262.74899999999,
+        "decode_us_per_shot": 9.989834694602271,
+        "shots_per_second": 100101.7564925596
+      },
+      "pymatching": {
+        "backend": "native",
+        "shots_used": 5632,
+        "logical_errors": 205,
+        "logical_error_rate": 0.03639914772727273,
+        "wilson_95": [
+          0.03181546078616787,
+          0.041614826748444744
+        ],
+        "compile_us": 4170.8750068210065,
+        "total_decode_us": 33786.75214480609,
+        "decode_us_per_shot": 5.99906820752949,
+        "shots_per_second": 166692.55381108855
+      },
+      "comparison": {
+        "ler_diff_rmatching_minus_pymatching": 0.0,
+        "ler_fisher_p_value": 1.0,
+        "ler_consistent": true,
+        "rmatching_vs_pymatching_latency_ratio": 1.6652310573938685
+      }
+    }
+  ]
+}
