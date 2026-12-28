@@ -3,7 +3,10 @@ from __future__ import annotations
 import time
 
 import numpy as np
-from ldpc import BpOsdDecoder
+try:
+    from ldpc import BpOsdDecoder
+except ModuleNotFoundError:  # pragma: no cover - optional dependency
+    BpOsdDecoder = None
 
 from ..schema import CaseBundle, ResultRow
 from .base import BenchmarkDriver, load_b8_rows, unpack_b8_rows
@@ -20,6 +23,8 @@ class LdpcDriver(BenchmarkDriver):
     backend = "native"
 
     def run_case(self, bundle: CaseBundle, batch_size: int) -> ResultRow:
+        if BpOsdDecoder is None:
+            raise RuntimeError("ldpc is not installed in the active Python environment")
         problem = lower_dem_to_matrix_problem(bundle.dem_path.read_text())
         filtered_detector_columns: list[list[int]] = []
         filtered_observable_columns: list[list[int]] = []

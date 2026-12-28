@@ -5,6 +5,7 @@ name = "rustqec-consumer-example"
 version = "0.1.0"
 edition = "2024"
 publish = false
+default-run = "rustqec-consumer-example"
 
 [dependencies]
 rand = "0.8"

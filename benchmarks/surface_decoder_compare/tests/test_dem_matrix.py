@@ -7,7 +7,10 @@ import numpy as np
 from benchmarks.surface_decoder_compare.drivers.dem_matrix import (
     lower_dem_to_matrix_problem,
 )
-from benchmarks.surface_decoder_compare.drivers.ldpc_driver import LdpcDriver
+from benchmarks.surface_decoder_compare.drivers.ldpc_driver import (
+    BpOsdDecoder,
+    LdpcDriver,
+)
 from benchmarks.surface_decoder_compare.schema import CaseBundle, CaseSpec, TIER_CONFIGS
 
 
@@ -37,6 +40,7 @@ class DemMatrixTest(unittest.TestCase):
         self.assertEqual(problem.observable_columns, [[], []])
         self.assertEqual(problem.probabilities, [0.3, 0.3])
 
+    @unittest.skipIf(BpOsdDecoder is None, "ldpc is not installed")
     def test_ldpc_driver_decodes_a_synthetic_bundle(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
             root = Path(tmpdir)

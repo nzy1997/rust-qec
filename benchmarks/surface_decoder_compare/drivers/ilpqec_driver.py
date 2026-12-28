@@ -2,13 +2,19 @@ from __future__ import annotations
 
 import time
 
-from ilpqec import Decoder, get_available_solvers
+try:
+    from ilpqec import Decoder, get_available_solvers
+except ModuleNotFoundError:  # pragma: no cover - optional dependency
+    Decoder = None
+    get_available_solvers = None
 
 from ..schema import CaseBundle, ResultRow
 from .base import BenchmarkDriver, count_row_mismatches, load_b8_rows, unpack_b8_rows
 
 
 def _preferred_solver() -> str:
+    if get_available_solvers is None:
+        raise RuntimeError("ilpqec is not installed in the active Python environment")
     available = set(get_available_solvers())
     if "gurobi" in available:
         return "gurobi"
@@ -20,6 +26,8 @@ class IlpqecDriver(BenchmarkDriver):
     backend = ""
 
     def run_case(self, bundle: CaseBundle, batch_size: int) -> ResultRow:
+        if Decoder is None:
+            raise RuntimeError("ilpqec is not installed in the active Python environment")
         solver = _preferred_solver()
 
         compile_started = time.perf_counter()

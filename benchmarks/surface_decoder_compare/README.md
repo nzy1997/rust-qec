@@ -120,6 +120,24 @@ incomplete identities are rerun and merged through the normal staged
 - ILP decoders prefer `gurobi` when available and record the actual backend used;
   Python `ilpqec` additionally needs `gurobipy` installed in the benchmark venv
 
+## MWPM Provenance Refresh (`rmatching` vs. `PyMatching`)
+
+To regenerate or verify the paired rotated surface-code MWPM comparison
+(`d in {3, 5, 7}`, `p in {0.002, 0.005, 0.010}`) with complete canonical
+`benchmark-site-provenance-v1` metadata (OS, CPU model, Rust/Python/dependency
+versions, release build profile, seed policy, budgets, and SHA-256 hashes):
+
+```bash
+python3 -m benchmarks.surface_decoder_compare.mwpm_provenance run --tier smoke --output-dir benchmarks/surface_decoder_compare/results/mwpm-smoke
+python3 -m benchmarks.surface_decoder_compare.mwpm_provenance run --tier full --output-dir benchmarks/surface_decoder_compare/results/mwpm-full
+python3 -m benchmarks.surface_decoder_compare.mwpm_provenance verify --dir benchmarks/surface_decoder_compare/results/mwpm-full
+```
+
+Checked-in full MWPM artifacts live under
+`benchmarks/surface_decoder_compare/results/mwpm-full/` (`results.csv`,
+`summary.json`, `summary.md`, `surface_decoder_mwpm_compare.png`, and
+`provenance.json`).
+
 ## See Also
 
 - [Benchmark Evidence showcase](docs/showcases/benchmark-evidence.md)

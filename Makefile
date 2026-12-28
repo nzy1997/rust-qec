@@ -136,12 +136,14 @@ bench-surface-full:
 	cargo run --locked -p rsinter --features full --bin rsinter -- bench merge --spec benchmarks/surface_decoder/full.toml --input benchmarks/out/surface_decoder/full-rust/rmatching/test-run/results.jsonl --input benchmarks/out/surface_decoder/full-rust/rbposd/test-run/results.jsonl --input benchmarks/out/surface_decoder/full-rust/rilpqec/test-run/results.jsonl --input benchmarks/out/surface_decoder/full-python/pymatching/test-run/results.jsonl --input benchmarks/out/surface_decoder/full-python/ilpqec/test-run/results.jsonl --input benchmarks/out/surface_decoder/full-python/ldpc/test-run/results.jsonl --out benchmarks/out/surface_decoder/merged/full.jsonl
 	cargo run --locked -p rsinter --features full --bin rsinter -- bench plot --spec benchmarks/surface_decoder/full.toml --input benchmarks/out/surface_decoder/merged/full.jsonl --out benchmarks/out/surface_decoder/plots/full.svg
 
+SURFACE_DECODER_PYTHON ?= $(if $(wildcard .venv-surface-decoder/bin/python),.venv-surface-decoder/bin/python,python3)
+
 surface-decoder-compare-smoke:
-	.venv-surface-decoder/bin/python -m benchmarks.surface_decoder_compare.run_compare --tier smoke
+	$(SURFACE_DECODER_PYTHON) -m benchmarks.surface_decoder_compare.run_compare --tier smoke
 	cargo run --locked -p rsinter --features full --bin rsinter -- bench plot-surface-compare-csv --spec benchmarks/surface_decoder/spec.toml --input benchmarks/surface_decoder_compare/results/smoke/results.csv --out benchmarks/surface_decoder_compare/results/smoke/surface_decoder_compare.png
 
 surface-decoder-compare-full:
-	.venv-surface-decoder/bin/python -m benchmarks.surface_decoder_compare.run_compare --tier full
+	$(SURFACE_DECODER_PYTHON) -m benchmarks.surface_decoder_compare.run_compare --tier full
 	cargo run --locked -p rsinter --features full --bin rsinter -- bench plot-surface-compare-csv --spec benchmarks/surface_decoder/full.toml --input benchmarks/surface_decoder_compare/results/full/results.csv --out benchmarks/surface_decoder_compare/results/full/surface_decoder_compare.png
 
 bb-circuit-bposd-compare-smoke:

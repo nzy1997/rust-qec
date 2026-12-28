@@ -1,20 +1,19 @@
 use rand::Rng;
 
 use crate::compiled::{
-    choose_sampler_path, compile_circuit, sample_compiled_batch_with_reference, CompiledCircuit,
-    SamplerPathDecision, SamplingFallbackReason,
+    CompiledCircuit, SamplerPathDecision, SamplingFallbackReason, choose_sampler_path,
+    compile_circuit, sample_compiled_batch_with_reference,
 };
 use crate::data_path::{
-    build_reference_sample, build_reference_sample_with_decision,
-    build_reference_sample_with_sweep_bits_and_decision, ReferenceSampleDecision,
-    ReferenceSampleMode,
+    ReferenceSampleDecision, ReferenceSampleMode, build_reference_sample,
+    build_reference_sample_with_decision, build_reference_sample_with_sweep_bits_and_decision,
 };
-use crate::executor::max_qubit;
 use crate::executor::Executor;
+use crate::executor::max_qubit;
 use crate::ir::StimInstr;
 use crate::loss_sampler::LossSamplerPlan;
 use crate::m2d::{
-    measurements_to_detections_with_options, measurements_to_detections_with_reference, M2dOptions,
+    M2dOptions, measurements_to_detections_with_options, measurements_to_detections_with_reference,
 };
 use crate::sim::bit_table::BitTable;
 use crate::sim::frame::FrameSimulator;
@@ -177,6 +176,15 @@ impl CompiledMeasurementSampler {
         output_mode: SampleOutputMode,
     ) -> Result<BatchOutput, String> {
         self.diagnostics.sample_calls += 1;
+        self.sample_shared(shots, rng, output_mode)
+    }
+
+    pub fn sample_shared(
+        &self,
+        shots: usize,
+        rng: &mut impl Rng,
+        output_mode: SampleOutputMode,
+    ) -> Result<BatchOutput, String> {
         sample_compiled_batch_with_reference(
             &self.compiled,
             &self.reference_sample,
@@ -187,6 +195,10 @@ impl CompiledMeasurementSampler {
                 ..SampleOptions::default()
             },
         )
+    }
+
+    pub fn record_sample_call(&mut self) {
+        self.diagnostics.sample_calls += 1;
     }
 
     #[doc(hidden)]
@@ -560,8 +572,8 @@ fn is_sweep_dependent_operation(name: &str, targets: &[crate::ir::StimTarget]) -
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rand::rngs::StdRng;
     use rand::SeedableRng;
+    use rand::rngs::StdRng;
 
     use crate::data_path::ReferenceSampleMode;
     use crate::ir::StimTarget;

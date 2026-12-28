@@ -10,8 +10,11 @@ import numpy as np
 
 from benchmarks.surface_decoder_compare.drivers import build_driver_registry
 from benchmarks.surface_decoder_compare.drivers.base import BenchmarkDriver
-from benchmarks.surface_decoder_compare.drivers.ilpqec_driver import IlpqecDriver
-from benchmarks.surface_decoder_compare.drivers.ilpqec_driver import _preferred_solver
+from benchmarks.surface_decoder_compare.drivers.ilpqec_driver import (
+    Decoder as IlpqecDecoder,
+    IlpqecDriver,
+    _preferred_solver,
+)
 from benchmarks.surface_decoder_compare.drivers.pymatching_driver import PymatchingDriver
 from benchmarks.surface_decoder_compare.drivers.rust_bridge import (
     RustBridgeDriver,
@@ -173,6 +176,7 @@ class DriverRegistryTest(unittest.TestCase):
         self.assertEqual(row.shots_used, 1)
         self.assertEqual(row.logical_errors, 0)
 
+    @unittest.skipIf(IlpqecDecoder is None, "ilpqec is not installed")
     def test_ilpqec_driver_decodes_a_synthetic_bundle(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
             bundle = make_synthetic_bundle(Path(tmpdir))

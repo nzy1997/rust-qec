@@ -226,5 +226,81 @@ class ValidateEvidenceBundlesTest(unittest.TestCase):
         self.assertTrue(any("missing required field(s): basename" in error for error in errors), errors)
 
 
+class ValidateMatrixBundleTest(unittest.TestCase):
+    MATRIX_BUNDLE = PACKAGE_DIR / "results" / "compiled-steady-matrix-release"
+
+    def _run_bundle_validator(self, bundle_dir: Path) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "benchmarks.rstim_vs_stim_simulator.validate_evidence_bundles",
+                "--bundle",
+                str(bundle_dir),
+            ],
+            cwd=ROOT,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+
+    def test_accepts_committed_matrix_bundle(self) -> None:
+        result = self._run_bundle_validator(self.MATRIX_BUNDLE)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("PASS compiled-steady matrix bundle", result.stdout)
+        self.assertIn("not_recorded=0", result.stdout)
+
+    def test_rejects_missing_cpu_model_in_provenance(self) -> None:
+        import json
+        import shutil
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp) / "bundle"
+            shutil.copytree(self.MATRIX_BUNDLE, bundle)
+            prov_path = bundle / "provenance.json"
+            prov = json.loads(prov_path.read_text(encoding="utf-8"))
+            del prov["cpu_model"]
+            prov_path.write_text(json.dumps(prov, indent=2), encoding="utf-8")
+
+            result = self._run_bundle_validator(bundle)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("missing required provenance field: cpu_model", result.stderr)
+
+    def test_rejects_missing_stim_version_in_provenance(self) -> None:
+        import json
+        import shutil
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp) / "bundle"
+            shutil.copytree(self.MATRIX_BUNDLE, bundle)
+            prov_path = bundle / "provenance.json"
+            prov = json.loads(prov_path.read_text(encoding="utf-8"))
+            del prov["dependency_versions"]["value"]["stim_version"]
+            prov_path.write_text(json.dumps(prov, indent=2), encoding="utf-8")
+
+            result = self._run_bundle_validator(bundle)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("missing required provenance field: stim_version", result.stderr)
+
+    def test_rejects_mismatched_fixture_hash_in_summary(self) -> None:
+        import json
+        import shutil
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp) / "bundle"
+            shutil.copytree(self.MATRIX_BUNDLE, bundle)
+            summary_path = bundle / "summary.json"
+            summary = json.loads(summary_path.read_text(encoding="utf-8"))
+            summary["rows"][0]["fixture_sha256"] = "0" * 64
+            summary_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+
+            result = self._run_bundle_validator(bundle)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("fixture_sha256 mismatch", result.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,326 @@
+{
+  "schema_version": 1,
+  "family_id": "atom-loss-erasure-track",
+  "site_evidence_item": {
+    "id": "atom-loss-erasure-track-full",
+    "title": "Atom-loss and delayed-erasure benchmark track (full)",
+    "status": "existing",
+    "tier": "full",
+    "artifacts": [
+      {
+        "path": "benchmarks/atom_loss/results/erasure-track/sampling_overhead.csv",
+        "kind": "csv",
+        "checked": true
+      },
+      {
+        "path": "benchmarks/atom_loss/results/erasure-track/decoding_comparison.csv",
+        "kind": "csv",
+        "checked": true
+      },
+      {
+        "path": "benchmarks/atom_loss/results/erasure-track/summary.json",
+        "kind": "summary",
+        "checked": true
+      },
+      {
+        "path": "benchmarks/atom_loss/results/erasure-track/atom_loss_erasure_track.png",
+        "kind": "image",
+        "checked": true
+      },
+      {
+        "path": "benchmarks/atom_loss/results/erasure-track/summary.md",
+        "kind": "report",
+        "checked": true
+      }
+    ],
+    "commands": [
+      "python3 -m benchmarks.atom_loss.erasure_track run --tier full --output-dir benchmarks/atom_loss/results/erasure-track"
+    ],
+    "provenance": {
+      "schema_version": 1,
+      "artifact_date": {
+        "status": "recorded",
+        "value": "2026-12-28T01:31:50Z"
+      },
+      "source_commit": {
+        "status": "recorded",
+        "value": "d8343400c71f41593ee7a13d6b4aed2f7358490f"
+      },
+      "commands": {
+        "status": "recorded",
+        "value": [
+          "python3 -m benchmarks.atom_loss.erasure_track run --tier full --output-dir benchmarks/atom_loss/results/erasure-track"
+        ]
+      },
+      "os": {
+        "status": "recorded",
+        "value": "macOS 27.3.1 (build 26C91)"
+      },
+      "cpu_model": {
+        "status": "recorded",
+        "value": "Apple M4"
+      },
+      "rust_version": {
+        "status": "recorded",
+        "value": "rustc 1.93.1 (01f6ddf75 2026-02-11) (Homebrew)"
+      },
+      "python_version": {
+        "status": "recorded",
+        "value": "Python 3.14.7"
+      },
+      "dependency_versions": {
+        "status": "recorded",
+        "value": {
+          "stim": "1.15.0",
+          "pymatching": "2.3.1",
+          "numpy": "2.4.2",
+          "scipy": "1.17.1",
+          "matplotlib": "3.10.8",
+          "rstim": "0.4.1",
+          "renvelope": "0.1.0",
+          "rmatching": "0.4.1",
+          "cargo": "cargo 1.93.1 (Homebrew)"
+        }
+      },
+      "external_repository_commits": {
+        "status": "recorded",
+        "value": []
+      },
+      "seed_policy": {
+        "status": "recorded",
+        "value": {
+          "midswap_sampling_seed_base": 1700,
+          "midswap_decoding_seed": 20260911,
+          "dual_rail_seed": 20260920,
+          "shared_shot_pool_per_case": true
+        }
+      },
+      "build_profile": {
+        "status": "recorded",
+        "value": {
+          "profile": "release",
+          "rstim_binary": "target/release/rstim",
+          "sampling_binary": "target/release/examples/atom_loss_sampling_benchmark",
+          "exporter_binary": "target/release/examples/export_matching_benchmark",
+          "offline_binary": "target/release/examples/offline_matching_benchmark",
+          "dual_rail_binary": "target/release/examples/dual_rail_erasure_benchmark"
+        }
+      },
+      "shots_or_error_budget": {
+        "status": "recorded",
+        "value": {
+          "tier": "full",
+          "midswap_sampling_distances": [
+            3,
+            5,
+            7
+          ],
+          "midswap_sampling_shots": 1024,
+          "midswap_sampling_repeats": 3,
+          "midswap_decoding_cases": [
+            {
+              "distance": 3,
+              "rounds": 3,
+              "loss_probability": 0.003
+            },
+            {
+              "distance": 3,
+              "rounds": 3,
+              "loss_probability": 0.01
+            },
+            {
+              "distance": 5,
+              "rounds": 5,
+              "loss_probability": 0.003
+            },
+            {
+              "distance": 5,
+              "rounds": 5,
+              "loss_probability": 0.01
+            }
+          ],
+          "midswap_decoding_shots": 5000,
+          "midswap_decoding_repeats": 3,
+          "dual_rail_train_shots": 8192,
+          "dual_rail_eval_shots": 4096,
+          "dual_rail_sample_shots": 1024,
+          "dual_rail_repeats": 3
+        }
+      },
+      "artifact_hashes": {
+        "status": "recorded",
+        "value": {
+          "benchmarks/atom_loss/results/erasure-track/sampling_overhead.csv": {
+            "sha256": "75a7773d57e672d4da19a210661b2830f03fff9853db83acad61e855049a8a07"
+          },
+          "benchmarks/atom_loss/results/erasure-track/decoding_comparison.csv": {
+            "sha256": "39a623d276a79cf23dddfd8d65f0e5702b50dbb780b9071d8ab661aa0ce67482"
+          },
+          "benchmarks/atom_loss/results/erasure-track/summary.json": {
+            "sha256": "1078780c1937293e85ec49743e7134108a1484f2c5b7299730b81bee0a77de66"
+          },
+          "benchmarks/atom_loss/results/erasure-track/atom_loss_erasure_track.png": {
+            "sha256": "1309f584803eb2d5efafd440144b3978bf56a5ad4dfc13f012a598b76b8f6046"
+          },
+          "benchmarks/atom_loss/results/erasure-track/summary.md": {
+            "sha256": "51aed4994be3dff491232f46e297bce629a3ee135c4b6e56a83833e54b346bd9"
+          }
+        }
+      }
+    },
+    "provenance_requirements": [
+      "OS",
+      "CPU model",
+      "Rust version",
+      "Python version",
+      "dependency versions",
+      "external repository commits",
+      "command line",
+      "seeds",
+      "build profile",
+      "shots or error budgets",
+      "date"
+    ],
+    "provenance_sources": [
+      "benchmarks/atom_loss/README.md",
+      "benchmarks/atom_loss/results/erasure-track/provenance.json"
+    ],
+    "claims_limit": "Checked atom-loss and delayed-erasure artifacts document steady-state sampling overhead and conditioned versus erasure-unaware decoding on the stated Mid-SWAP and dual-rail workloads in the recorded environment only.",
+    "caveats": [
+      "Mid-SWAP PyMatching fixed-weight baseline still uses canonical syndromes from the envelope compiler, isolating weight conditioning.",
+      "Dual-rail cavity conditioned vs. unconditioned comparison uses empirical joint-logical fits on identical evaluation shots."
+    ]
+  },
+  "provenance": {
+    "schema_version": 1,
+    "artifact_date": {
+      "status": "recorded",
+      "value": "2026-12-28T01:31:50Z"
+    },
+    "source_commit": {
+      "status": "recorded",
+      "value": "d8343400c71f41593ee7a13d6b4aed2f7358490f"
+    },
+    "commands": {
+      "status": "recorded",
+      "value": [
+        "python3 -m benchmarks.atom_loss.erasure_track run --tier full --output-dir benchmarks/atom_loss/results/erasure-track"
+      ]
+    },
+    "os": {
+      "status": "recorded",
+      "value": "macOS 27.3.1 (build 26C91)"
+    },
+    "cpu_model": {
+      "status": "recorded",
+      "value": "Apple M4"
+    },
+    "rust_version": {
+      "status": "recorded",
+      "value": "rustc 1.93.1 (01f6ddf75 2026-02-11) (Homebrew)"
+    },
+    "python_version": {
+      "status": "recorded",
+      "value": "Python 3.14.7"
+    },
+    "dependency_versions": {
+      "status": "recorded",
+      "value": {
+        "stim": "1.15.0",
+        "pymatching": "2.3.1",
+        "numpy": "2.4.2",
+        "scipy": "1.17.1",
+        "matplotlib": "3.10.8",
+        "rstim": "0.4.1",
+        "renvelope": "0.1.0",
+        "rmatching": "0.4.1",
+        "cargo": "cargo 1.93.1 (Homebrew)"
+      }
+    },
+    "external_repository_commits": {
+      "status": "recorded",
+      "value": []
+    },
+    "seed_policy": {
+      "status": "recorded",
+      "value": {
+        "midswap_sampling_seed_base": 1700,
+        "midswap_decoding_seed": 20260911,
+        "dual_rail_seed": 20260920,
+        "shared_shot_pool_per_case": true
+      }
+    },
+    "build_profile": {
+      "status": "recorded",
+      "value": {
+        "profile": "release",
+        "rstim_binary": "target/release/rstim",
+        "sampling_binary": "target/release/examples/atom_loss_sampling_benchmark",
+        "exporter_binary": "target/release/examples/export_matching_benchmark",
+        "offline_binary": "target/release/examples/offline_matching_benchmark",
+        "dual_rail_binary": "target/release/examples/dual_rail_erasure_benchmark"
+      }
+    },
+    "shots_or_error_budget": {
+      "status": "recorded",
+      "value": {
+        "tier": "full",
+        "midswap_sampling_distances": [
+          3,
+          5,
+          7
+        ],
+        "midswap_sampling_shots": 1024,
+        "midswap_sampling_repeats": 3,
+        "midswap_decoding_cases": [
+          {
+            "distance": 3,
+            "rounds": 3,
+            "loss_probability": 0.003
+          },
+          {
+            "distance": 3,
+            "rounds": 3,
+            "loss_probability": 0.01
+          },
+          {
+            "distance": 5,
+            "rounds": 5,
+            "loss_probability": 0.003
+          },
+          {
+            "distance": 5,
+            "rounds": 5,
+            "loss_probability": 0.01
+          }
+        ],
+        "midswap_decoding_shots": 5000,
+        "midswap_decoding_repeats": 3,
+        "dual_rail_train_shots": 8192,
+        "dual_rail_eval_shots": 4096,
+        "dual_rail_sample_shots": 1024,
+        "dual_rail_repeats": 3
+      }
+    },
+    "artifact_hashes": {
+      "status": "recorded",
+      "value": {
+        "benchmarks/atom_loss/results/erasure-track/sampling_overhead.csv": {
+          "sha256": "75a7773d57e672d4da19a210661b2830f03fff9853db83acad61e855049a8a07"
+        },
+        "benchmarks/atom_loss/results/erasure-track/decoding_comparison.csv": {
+          "sha256": "39a623d276a79cf23dddfd8d65f0e5702b50dbb780b9071d8ab661aa0ce67482"
+        },
+        "benchmarks/atom_loss/results/erasure-track/summary.json": {
+          "sha256": "1078780c1937293e85ec49743e7134108a1484f2c5b7299730b81bee0a77de66"
+        },
+        "benchmarks/atom_loss/results/erasure-track/atom_loss_erasure_track.png": {
+          "sha256": "1309f584803eb2d5efafd440144b3978bf56a5ad4dfc13f012a598b76b8f6046"
+        },
+        "benchmarks/atom_loss/results/erasure-track/summary.md": {
+          "sha256": "51aed4994be3dff491232f46e297bce629a3ee135c4b6e56a83833e54b346bd9"
+        }
+      }
+    }
+  }
+}
