@@ -22,6 +22,9 @@ REQUIRED_FAMILY_IDS = {
     "rstim-vs-stim-simulator",
     "internal-regression-evidence",
 }
+OPTIONAL_FAMILY_IDS = {
+    "atom-loss-erasure-track",
+}
 FAMILY_REQUIRED_FIELDS = {"id", "title", "status", "source_docs", "claims_limit", "evidence_items"}
 ITEM_REQUIRED_FIELDS = {
     "id",
@@ -87,6 +90,10 @@ RSTIM_VS_STIM_OPTIONAL_ARTIFACTS = {
     "benchmarks/rstim_vs_stim_simulator/results/compiled-steady-release/report.md": "speed-report",
     "benchmarks/rstim_vs_stim_simulator/results/compiled-steady-release/environment.json": "environment",
     "benchmarks/rstim_vs_stim_simulator/results/compiled-steady-release/artifact-sha256.json": "artifact-hashes",
+    "benchmarks/rstim_vs_stim_simulator/results/compiled-steady-matrix-release/summary.json": "json",
+    "benchmarks/rstim_vs_stim_simulator/results/compiled-steady-matrix-release/report.md": "markdown",
+    "benchmarks/rstim_vs_stim_simulator/results/compiled-steady-matrix-release/environment.json": "json",
+    "benchmarks/rstim_vs_stim_simulator/results/compiled-steady-matrix-release/provenance.json": "json",
 }
 RSTIM_VS_STIM_REQUIRED_PROVENANCE_REQUIREMENTS = (
     "OS",
@@ -694,7 +701,7 @@ def validate_manifest(repo_root: Path, manifest_path: Path, site_root: Path | No
     for family_id in missing:
         add_error(errors, "manifest", f"missing required family {family_id}")
 
-    extra = sorted(set(family_ids) - REQUIRED_FAMILY_IDS)
+    extra = sorted(set(family_ids) - (REQUIRED_FAMILY_IDS | OPTIONAL_FAMILY_IDS))
     for family_id in extra:
         add_error(errors, "manifest", f"unexpected family {family_id}")
 

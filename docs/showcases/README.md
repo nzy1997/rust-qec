@@ -50,6 +50,8 @@ Primary code and docs:
 Showcases:
 
 - [`rstim CLI DEM Pipeline`](docs/showcases/rstim-cli-dem-pipeline.md)
+- [`Near-Clifford and OpenQASM 2.0 Hybrid Simulation Workflow`](docs/showcases/near-clifford-qasm2-workflow.md)
+- [`Pure-Rust Library Integration and Multi-Threaded Sampling/Decoding`](docs/showcases/rust-library-parallel-pipeline.md)
 
 ### Visualization And QP101 Artifacts
 
@@ -67,6 +69,7 @@ Primary code and docs:
 Showcases:
 
 - [`rstim Render SVG Atom-Loss`](docs/showcases/rstim-render-svg-atom-loss.md)
+- [`Atom-Loss and Delayed-Erasure Modeling, Conditioned Decoding, and Visual Debugging`](docs/showcases/atom-loss-erasure-debugging.md)
 
 ### Decoder And Benchmark Workflows
 
@@ -75,6 +78,8 @@ harnesses, smoke runs, and reproducible comparison outputs.
 
 Showcases:
 
+- [`Surface-Code Threshold Workflow and Stim/Sinter/PyMatching Migration`](docs/showcases/surface-code-threshold-workflow.md)
+- [`ML Decoder Dataset Generation and rsinter replay Evaluation`](docs/showcases/ml-decoder-dataset-and-replay.md)
 - [`Benchmark And Reproduction Evidence`](docs/showcases/benchmark-evidence.md)
 - [`qec-code random-window benchmark`](docs/showcases/qec-code-random-window-benchmark.md)
 - [`rstim-vs-Stim Simulator Evidence`](docs/showcases/rstim-vs-stim-simulator.md)
@@ -98,6 +103,7 @@ flows.
 Available showcases:
 
 - [`qec-code CSS construction`](docs/showcases/qec-code-css-construction.md)
+- [`qLDPC / Bivariate-Bicycle Code Construction, Exact Distance, and BP-OSD Workflow`](docs/showcases/qldpc-bb-bposd-workflow.md)
 
 Primary code and docs:
 

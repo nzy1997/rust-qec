@@ -11,8 +11,16 @@
 [![codecov](https://codecov.io/gh/nzy1997/rust-qec/branch/master/graph/badge.svg)](https://codecov.io/gh/nzy1997/rust-qec)
 
 RustQEC is a Rust workspace for quantum error correction. It brings together
-the `rstim` Stim-like circuit simulator and CLI, code-construction tools,
-decoder experiments, and reproducible benchmark evidence.
+the `rstim` Stim-like circuit simulator and unified CLI (`v0.4.1+`),
+code-construction tools, decoder experiments, and reproducible benchmark
+evidence.
+
+> **Try RustQEC in your browser (zero install):** Open the hosted
+> [WASM Shot Lab](https://nzy1997.github.io/rust-qec/interactive/) to step
+> through a live detector circuit, or use the
+> [local-file Shot Lab](https://nzy1997.github.io/rust-qec/interactive/local/)
+> to load and debug any `.stim` file entirely in WebAssembly with no Rust
+> toolchain required.
 
 ## Benchmarked Documentation Site
 
@@ -34,11 +42,42 @@ repository. `make build-site` and the evidence workflow fetch the pinned
 artifact revision automatically; use `make fetch-doc-artifacts` when running
 those checks directly.
 
-The site follows `master`; [Get started](https://nzy1997.github.io/rust-qec/get-started/)
-pins the native CLI examples to v0.3.3. `make build-site` stages the canonical
-QP101 and support contracts into ignored `site/generated/` before Zola renders
-them. Edit `rstim/doc/QP101-ZY.md` or `docs/support-compatibility.md` to update
-those pages; do not edit the generated copies.
+The site follows `master` and documents the `v0.4.1+` unified `rstim` CLI.
+`make build-site` stages the canonical QP101 and support contracts into ignored
+`site/generated/` before Zola renders them. Edit `rstim/doc/QP101-ZY.md` or
+`docs/support-compatibility.md` to update those pages; do not edit the
+generated copies.
+
+## 5-Benchmark Summary
+
+Every headline figure below is backed by a checked-in artifact in this
+repository or an entry in [`site/benchmark-site.json`](site/benchmark-site.json).
+Numbers are single-host release measurements for the named workloads and
+recorded environments — not universal cross-machine speedups or rankings.
+
+| Track | Workload & Comparison | Status | Recorded Result | Provenance & Artifacts |
+| --- | --- | --- | --- | --- |
+| **B1** | **Circuit & DEM sampling** (`rstim` vs. Stim, precompiled steady-state, surface `d=5..25` & `BB144`, `10^3..10^6` shots, 1 & 4 threads, `sample` / `detect` / `sample-dem`) | Checked (`v0.4.1`, Apple M4) | `2.20×–3.40×` higher throughput on `d=11..25` & `BB144` (`0.89×` on `d=5, b=1024, t=1`), `4.46×–9.15×` on `sample-dem`, up to `57.5M shots/s` (`d=5, b=10^6, t=4`) | [`report.md`](benchmarks/rstim_vs_stim_simulator/results/compiled-steady-matrix-release/report.md), [`provenance.json`](benchmarks/rstim_vs_stim_simulator/results/compiled-steady-matrix-release/provenance.json) ([#1361](https://github.com/nzy1997/rust-qec/issues/1361)) |
+| **B2** | **Surface-code MWPM decoding** (`rmatching` vs. PyMatching, rotated memory-X `d=3,5,7`, `p=0.002..0.01`, shared syndrome pools) | Checked (`v0.4.1`, Apple M4) | Identical LER on all 9 points (Fisher exact `p = 1.0000`); `0.123–9.990 µs/shot` (`100K–8.15M shots/s`) vs. PyMatching `0.173–5.999 µs/shot` (`167K–5.79M shots/s`) | [`summary.md`](benchmarks/surface_decoder_compare/results/mwpm-full/summary.md), [`provenance.json`](benchmarks/surface_decoder_compare/results/mwpm-full/provenance.json) ([#1362](https://github.com/nzy1997/rust-qec/issues/1362)) |
+| **B3** | **qLDPC / BB circuit-level BP-OSD** (`rbposd` vs. `ldpc/bposd`, `BB72` & `BB144`, `p=0.003..0.006`) | Partial (checked paired run; full Bravyi curve open in [#110](https://github.com/nzy1997/rust-qec/issues/110)) | Matching LER across all 8 points; decode time `63.0–129.8 s` vs. `72.4–142.8 s` (`BB72`) and `774–4,797 s` vs. `780–5,195 s` (`BB144`) | [`summary.md`](benchmarks/bb_circuit_bposd_compare/results/full/summary.md), [`reference_gap_report.md`](benchmarks/bb_circuit_bposd_compare/results/full/reference_gap_report.md) ([#110](https://github.com/nzy1997/rust-qec/issues/110)) |
+| **B4** | **Atom-loss & delayed-erasure simulation + decoding** (`rstim` / `renvelope`, Mid-SWAP `d=3..7` & dual-rail `d=3`) | Checked (`v0.4.1`, Apple M4) | Sampling overhead vs. Pauli-only `1.11×–1.26×` (Mid-SWAP) and `1.04×` (dual-rail); conditioned `envelope-matching-offline` cuts `d=5, p=0.01` LER from `5.20%` (`pymatching-fixed`) to `0.78%` (`6.7×` lower) at `9.3K–365K shots/s` | [`summary.md`](benchmarks/atom_loss/results/erasure-track/summary.md), [`provenance.json`](benchmarks/atom_loss/results/erasure-track/provenance.json) ([#1363](https://github.com/nzy1997/rust-qec/issues/1363)) |
+| **B5** | **Near-Clifford & full-T cultivation** (`rstim` / `rmagna` vs. Magna, Clifft, SymFT) | Partial / pending ([#794](https://github.com/nzy1997/rust-qec/issues/794), [#1345](https://github.com/nzy1997/rust-qec/issues/1345), [#601](https://github.com/nzy1997/rust-qec/issues/601)) | Matched full-T cultivation (`p=0.001`, Apple M4): `rmagna` `1.31×–6.99×` faster total time than Magna (`Color`/`RP2` `d=3,5`); frozen near-Clifford 1-shot `1.10×–3.97×` vs. Clifft/SymFT (slower at 64/1,024 shots). Large-scale & multi-platform bundle open. | [Simulation benchmarks](https://nzy1997.github.io/rust-qec/benchmarks/simulation/#magna-cultivation-results), [`benchmarks/magna_reproduction/README.md`](benchmarks/magna_reproduction/README.md) |
+
+## Role-Based Use-Case Index
+
+Pick the end-to-end runnable walkthrough that matches your workflow:
+
+| If you are… | Start here | What you run |
+| --- | --- | --- |
+| **Migrating from Stim + Sinter + PyMatching** | [Surface-Code Threshold Workflow](docs/showcases/surface-code-threshold-workflow.md) | Generate rotated surface-code circuits, decompose DEMs, decode with `rmatching`, plot threshold curves, and map Stim/Sinter/PyMatching APIs to RustQEC |
+| **Modeling neutral-atom loss or delayed erasures** | [Atom-Loss & Delayed-Erasure Debugging](docs/showcases/atom-loss-erasure-debugging.md) | Simulate `LOSS` / `ML` circuits, compare conditioned `envelope-matching` vs. unconditioned decoding, and inspect Private/Public SVGs or WASM Shot Lab |
+| **Designing qLDPC / bivariate-bicycle codes** | [qLDPC / BB Code & BP-OSD Workflow](docs/showcases/qldpc-bb-bposd-workflow.md) | Construct a BB CSS code with `qec-code`, prove exact distance via HiGHS (`qec-ilp-core`), generate a noisy memory circuit, and decode with `rbposd` |
+| **Simulating non-Clifford / OpenQASM 2.0 circuits** | [Near-Clifford & OpenQASM 2.0 Workflow](docs/showcases/near-clifford-qasm2-workflow.md) | Import QASM2 with `T` gates, sample with `--backend near-clifford`, verify analytic interference probabilities, round-trip export, and run `rmagna` reductions |
+| **Training or evaluating ML / neural QEC decoders** | [ML Decoder Dataset & `rsinter replay`](docs/showcases/ml-decoder-dataset-and-replay.md) | Generate aligned `b8` detector/observable datasets, load them in Python (PyTorch/JAX-ready), export predictions, and score against `rmatching` via `rsinter replay` |
+| **Embedding QEC simulation/decoding in Rust** | [Pure-Rust Parallel Library Pipeline](docs/showcases/rust-library-parallel-pipeline.md) | Depend directly on `rstim` (`default-features = false`) and `rmatching` for zero-Python multi-threaded sampling and MWPM decoding |
+
+Browse [`docs/showcases/README.md`](docs/showcases/README.md) for all showcase
+categories, visual highlights, and verification contracts.
 
 ## What You Can Do
 
@@ -73,10 +112,12 @@ With RustQEC you can:
 | `benchmarks/surface_decoder_compare/` | Cross-decoder comparison harness and benchmark artifacts |
 | `qp101-viz/` | Optional legacy/prototype Typst renderer and committed QP101 fixtures |
 
-## Quick Start
+## Quick Start (`v0.4.1+` Unified CLI)
 
-The development checkout provides one CLI package and one executable. With Rust
-and Cargo installed, run from the repository root:
+Starting with the `v0.4.1` release line, RustQEC ships a single unified `rstim`
+executable that covers circuit generation, simulation, DEM extraction, decoding,
+SVG rendering, QP101 export, and structured automation contracts. With Rust and
+Cargo installed, install from the repository root:
 
 ```sh
 cargo install --locked --path rstim --force
@@ -100,12 +141,12 @@ cat events.dets pipeline.dem
 ```
 
 The last two outputs are `shot D0 L0` and `error(1) D0 L0`. The same `rstim`
-executable also supports the simulator commands, including `render_svg`, and
+executable also supports `render_svg`, `surface-code-ler`, and `decode`, and
 `rstim capabilities --format json` lists the structured command contract.
 
 Optional [OpenQASM 2 conversion](rstim/doc/qasm2.md) supports checked import/export,
 ordered measurement/reset, Pauli feedback, and explicit near-Clifford execution.
-Enable it when installing from this development checkout:
+Enable it when installing:
 
 ```sh
 cargo install --locked --path rstim --features qasm --force
@@ -117,9 +158,9 @@ Keep `program.qasm2.json` for register names, overwritten classical bits and
 subsequent sampling. The [runnable QASM tutorial](rstim/doc/qasm2.md#first-qasm-round-trip)
 shows both result views, backend selection and the supported export subset.
 
-The published v0.3.3 native installer still contains the previous two-command
-layout. A single-binary native archive will be available after the unified CLI
-release; until then, install this development build from source.
+Want to explore circuits before installing Cargo? Launch the zero-install
+[WASM Shot Lab](https://nzy1997.github.io/rust-qec/interactive/) or open a local
+`.stim` file in the [browser local-file viewer](https://nzy1997.github.io/rust-qec/interactive/local/).
 
 ### Rust library users
 

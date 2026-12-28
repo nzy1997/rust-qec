@@ -137,6 +137,163 @@
           ]
         },
         {
+          "id": "surface-decoder-mwpm-full",
+          "title": "Refreshed surface-code MWPM comparison (full)",
+          "status": "existing",
+          "tier": "full",
+          "artifacts": [
+            {
+              "path": "benchmarks/surface_decoder_compare/results/mwpm-full/results.csv",
+              "kind": "csv",
+              "checked": true
+            },
+            {
+              "path": "benchmarks/surface_decoder_compare/results/mwpm-full/summary.json",
+              "kind": "summary",
+              "checked": true
+            },
+            {
+              "path": "benchmarks/surface_decoder_compare/results/mwpm-full/surface_decoder_mwpm_compare.png",
+              "kind": "image",
+              "checked": true
+            },
+            {
+              "path": "benchmarks/surface_decoder_compare/results/mwpm-full/summary.md",
+              "kind": "report",
+              "checked": true
+            }
+          ],
+          "commands": [
+            "python3 -m benchmarks.surface_decoder_compare.mwpm_provenance run --tier full --output-dir benchmarks/surface_decoder_compare/results/mwpm-full --seed 12345"
+          ],
+          "provenance": {
+            "schema_version": 1,
+            "artifact_date": {
+              "status": "recorded",
+              "value": "2026-12-28T01:28:16Z"
+            },
+            "source_commit": {
+              "status": "recorded",
+              "value": "85f1f479c4ca7a1cd444ab65383be881887ef772"
+            },
+            "commands": {
+              "status": "recorded",
+              "value": [
+                "python3 -m benchmarks.surface_decoder_compare.mwpm_provenance run --tier full --output-dir benchmarks/surface_decoder_compare/results/mwpm-full --seed 12345"
+              ]
+            },
+            "os": {
+              "status": "recorded",
+              "value": "macOS 27.3.1 (build 26C91)"
+            },
+            "cpu_model": {
+              "status": "recorded",
+              "value": "Apple M4"
+            },
+            "rust_version": {
+              "status": "recorded",
+              "value": "rustc 1.93.1 (01f6ddf75 2026-02-11) (Homebrew)"
+            },
+            "python_version": {
+              "status": "recorded",
+              "value": "Python 3.14.7"
+            },
+            "dependency_versions": {
+              "status": "recorded",
+              "value": {
+                "stim": "1.15.0",
+                "pymatching": "2.3.1",
+                "sinter": "not_installed",
+                "numpy": "2.4.2",
+                "scipy": "1.17.1",
+                "rmatching": "0.4.1",
+                "rsinter": "0.4.1",
+                "rstim": "0.4.1",
+                "cargo": "cargo 1.93.1 (Homebrew)"
+              }
+            },
+            "external_repository_commits": {
+              "status": "recorded",
+              "value": []
+            },
+            "seed_policy": {
+              "status": "recorded",
+              "value": {
+                "sampler_seed": 12345,
+                "case_seed_formula": "seed + distance * 10000 + int(p * 1000000)",
+                "shared_shot_pool": true
+              }
+            },
+            "build_profile": {
+              "status": "recorded",
+              "value": {
+                "profile": "release",
+                "bridge_binary": "target/release/surface_decoder_compare_bridge",
+                "plotter_binary": "target/release/rsinter"
+              }
+            },
+            "shots_or_error_budget": {
+              "status": "recorded",
+              "value": {
+                "tier": "full",
+                "shots_budget": 10000,
+                "errors_budget": 200,
+                "batch_size": 256,
+                "distances": [
+                  3,
+                  5,
+                  7
+                ],
+                "p_values": [
+                  0.002,
+                  0.005,
+                  0.01
+                ]
+              }
+            },
+            "artifact_hashes": {
+              "status": "recorded",
+              "value": {
+                "benchmarks/surface_decoder_compare/results/mwpm-full/results.csv": {
+                  "sha256": "95a06dd17bbaaae25a2f1fd7dc75df76e8e34cbc53d71e09818bcb1a46cfeff5"
+                },
+                "benchmarks/surface_decoder_compare/results/mwpm-full/summary.json": {
+                  "sha256": "d60e6f3a0d4eab51e72bf49edb15addbfe92b10a6c23056037c44334a3c0f3da"
+                },
+                "benchmarks/surface_decoder_compare/results/mwpm-full/surface_decoder_mwpm_compare.png": {
+                  "sha256": "617aae10df86172eed66f0b1eef3b63bc1a3bd90bb249721870a80e9d73c8fb9"
+                },
+                "benchmarks/surface_decoder_compare/results/mwpm-full/summary.md": {
+                  "sha256": "7e3249752e37b3c3dda50d3758bab59066f6192c856b65ceec8459b42fe5496d"
+                }
+              }
+            }
+          },
+          "provenance_requirements": [
+            "OS",
+            "CPU model",
+            "Rust version",
+            "Python version",
+            "dependency versions",
+            "external repository commits",
+            "command line",
+            "seeds",
+            "build profile",
+            "shots or error budgets",
+            "date"
+          ],
+          "provenance_sources": [
+            "docs/showcases/benchmark-evidence.md",
+            "benchmarks/surface_decoder_compare/README.md",
+            "benchmarks/surface_decoder_compare/results/mwpm-full/provenance.json"
+          ],
+          "claims_limit": "Checked MWPM comparison artifacts document rmatching versus PyMatching on identical rotated surface-code memory-X syndrome streams in the recorded environment only.",
+          "caveats": [
+            "Timing reflects decode-only wall time for the recorded release binary and PyMatching wheel on one machine.",
+            "Logical error rates are paired on identical sampled syndrome batches and checked with Fisher exact tests."
+          ]
+        },
+        {
           "id": "surface-decoder-local-smoke",
           "title": "Surface-decoder local smoke and framework commands",
           "status": "local-only",
@@ -568,7 +725,7 @@
                   "sha256": "a49acb5edf3de447d47e401b012d043730b8b45077d5118a615066c2b5e8b229"
                 },
                 "docs/showcases/rstim-vs-stim-simulator.md": {
-                  "sha256": "60340db7828943f872869c871dba86ad132d1eb643d9df86932e86b57dd96333"
+                  "sha256": "5cc70bd9e592c3ae72c2c5c520dfd4508712ea69d57443d14c5764e0c01035ba"
                 }
               }
             }
@@ -1469,6 +1626,160 @@
             "For this recorded release run, rstim-sample-dem has a higher wall time than stim-sample-dem.",
             "The observed relationship is case-scoped report context, not a timing threshold or cross-machine gate."
           ]
+        },
+        {
+          "id": "compiled-steady-matrix-release",
+          "title": "Steady-state precompiled rstim-vs-Stim sampling matrix (surface d=5..25, BB144, batch 10^3..10^6, sample/detect/sample_dem)",
+          "status": "existing",
+          "tier": "full",
+          "artifacts": [
+            {
+              "path": "benchmarks/rstim_vs_stim_simulator/results/compiled-steady-matrix-release/summary.json",
+              "kind": "json",
+              "checked": true
+            },
+            {
+              "path": "benchmarks/rstim_vs_stim_simulator/results/compiled-steady-matrix-release/report.md",
+              "kind": "markdown",
+              "checked": true
+            },
+            {
+              "path": "benchmarks/rstim_vs_stim_simulator/results/compiled-steady-matrix-release/environment.json",
+              "kind": "json",
+              "checked": true
+            },
+            {
+              "path": "benchmarks/rstim_vs_stim_simulator/results/compiled-steady-matrix-release/provenance.json",
+              "kind": "json",
+              "checked": true
+            }
+          ],
+          "commands": [
+            "python3 -m benchmarks.rstim_vs_stim_simulator.run_compiled_steady --tier smoke --out /tmp/b1-smoke",
+            "python3 -m benchmarks.rstim_vs_stim_simulator.run_compiled_steady --tier full --profile release --out benchmarks/rstim_vs_stim_simulator/results/compiled-steady-matrix-release",
+            "python3 -m benchmarks.rstim_vs_stim_simulator.validate_evidence_bundles --bundle benchmarks/rstim_vs_stim_simulator/results/compiled-steady-matrix-release"
+          ],
+          "provenance": {
+            "schema_version": 1,
+            "artifact_date": {
+              "status": "recorded",
+              "value": "2026-12-28"
+            },
+            "source_commit": {
+              "status": "recorded",
+              "value": "85f1f479c4ca7a1cd444ab65383be881887ef772"
+            },
+            "commands": {
+              "status": "recorded",
+              "value": [
+                "python3 -m benchmarks.rstim_vs_stim_simulator.run_compiled_steady --tier full --profile release --out benchmarks/rstim_vs_stim_simulator/results/compiled-steady-matrix-release"
+              ]
+            },
+            "os": {
+              "status": "recorded",
+              "value": "macOS-27.3.1-arm64-arm-64bit-Mach-O"
+            },
+            "cpu_model": {
+              "status": "recorded",
+              "value": "Apple M4"
+            },
+            "rust_version": {
+              "status": "recorded",
+              "value": "rustc 1.93.1 (01f6ddf75 2026-02-11) (Homebrew)"
+            },
+            "python_version": {
+              "status": "recorded",
+              "value": "Python 3.14.7"
+            },
+            "dependency_versions": {
+              "status": "recorded",
+              "value": {
+                "stim_version": "1.15.0",
+                "rstim_version": "rstim 0.4.1",
+                "output_format": "b8"
+              }
+            },
+            "external_repository_commits": {
+              "status": "recorded",
+              "value": []
+            },
+            "seed_policy": {
+              "status": "recorded",
+              "value": {
+                "policy": "precompiled_seed_once_base_0_deterministic_per_thread_shard",
+                "correctness_seeds": [
+                  0
+                ],
+                "speed_rstim_variants_seed": 0,
+                "speed_stim_cli_seed_policy": "Stim precompiled workers are seeded once at base 0 with deterministic per-thread shards."
+              }
+            },
+            "build_profile": {
+              "status": "recorded",
+              "value": {
+                "profile": "release",
+                "rstim_worker": "target/release/rstim_compiled_steady_worker"
+              }
+            },
+            "shots_or_error_budget": {
+              "status": "recorded",
+              "value": {
+                "tier": "full",
+                "batch_sizes": [
+                  1024,
+                  100000,
+                  1000000
+                ],
+                "threads": [
+                  1,
+                  4
+                ],
+                "warmup_rounds": 2,
+                "measure_rounds": 5
+              }
+            },
+            "artifact_hashes": {
+              "status": "recorded",
+              "value": {
+                "benchmarks/rstim_vs_stim_simulator/results/compiled-steady-matrix-release/summary.json": {
+                  "sha256": "10301da05967655343c692052b7854ea49d3dc906e48f6bf23fb927443665258"
+                },
+                "benchmarks/rstim_vs_stim_simulator/results/compiled-steady-matrix-release/report.md": {
+                  "sha256": "1c625e1513b50907aab6ef7d0def6e273ff90e3375facfb58b65f276d9ce04c7"
+                },
+                "benchmarks/rstim_vs_stim_simulator/results/compiled-steady-matrix-release/environment.json": {
+                  "sha256": "5450e887f6cca0eaa2ed5410e00cc17307e5374e7f0fc6c62d8252ec17bae4fc"
+                },
+                "benchmarks/rstim_vs_stim_simulator/results/compiled-steady-matrix-release/provenance.json": {
+                  "sha256": "2d59a6015dc0736d7c4883c4dbbe6e9691fd02efff0d09038b2b3df8539adb81"
+                }
+              }
+            }
+          },
+          "provenance_requirements": [
+            "OS",
+            "CPU model",
+            "Rust version",
+            "Python version",
+            "dependency versions",
+            "Stim version",
+            "external repository commits",
+            "command line",
+            "seeds",
+            "build profile",
+            "shot counts",
+            "date"
+          ],
+          "provenance_sources": [
+            "benchmarks/rstim_vs_stim_simulator/README.md",
+            "benchmarks/rstim_vs_stim_simulator/results/compiled-steady-matrix-release/provenance.json",
+            "benchmarks/rstim_vs_stim_simulator/results/compiled-steady-matrix-release/environment.json"
+          ],
+          "claims_limit": "Checked steady-state precompiled matrix covers the 18 recorded surface-code (d=5..25) and BB144 cases on one Apple M4 release environment only.",
+          "caveats": [
+            "Steady-state medians exclude one-time circuit/DEM compilation and pipe transport and include b8 output packing.",
+            "Results are single-host release measurements and do not establish a cross-machine or universal speedup."
+          ]
         }
       ]
     },
@@ -1531,6 +1842,208 @@
             "rstim/doc/performance_parity.md"
           ],
           "claims_limit": "Compatibility and parity-gate evidence only."
+        }
+      ]
+    },
+    {
+      "id": "atom-loss-erasure-track",
+      "title": "Atom-Loss and Delayed-Erasure Track",
+      "status": "existing",
+      "source_docs": [
+        "benchmarks/atom_loss/README.md",
+        "docs/showcases/atom-loss-erasure-debugging.md"
+      ],
+      "claims_limit": "Checked atom-loss and delayed-erasure artifacts document steady-state sampling overhead and conditioned versus erasure-unaware decoding on the stated Mid-SWAP and dual-rail workloads in the recorded environment only.",
+      "evidence_items": [
+        {
+          "id": "atom-loss-erasure-track-full",
+          "title": "Atom-loss and delayed-erasure benchmark track (full)",
+          "status": "existing",
+          "tier": "full",
+          "artifacts": [
+            {
+              "path": "benchmarks/atom_loss/results/erasure-track/sampling_overhead.csv",
+              "kind": "csv",
+              "checked": true
+            },
+            {
+              "path": "benchmarks/atom_loss/results/erasure-track/decoding_comparison.csv",
+              "kind": "csv",
+              "checked": true
+            },
+            {
+              "path": "benchmarks/atom_loss/results/erasure-track/summary.json",
+              "kind": "summary",
+              "checked": true
+            },
+            {
+              "path": "benchmarks/atom_loss/results/erasure-track/atom_loss_erasure_track.png",
+              "kind": "image",
+              "checked": true
+            },
+            {
+              "path": "benchmarks/atom_loss/results/erasure-track/summary.md",
+              "kind": "report",
+              "checked": true
+            }
+          ],
+          "commands": [
+            "python3 -m benchmarks.atom_loss.erasure_track run --tier full --output-dir benchmarks/atom_loss/results/erasure-track"
+          ],
+          "provenance": {
+            "schema_version": 1,
+            "artifact_date": {
+              "status": "recorded",
+              "value": "2026-12-28T01:31:50Z"
+            },
+            "source_commit": {
+              "status": "recorded",
+              "value": "d8343400c71f41593ee7a13d6b4aed2f7358490f"
+            },
+            "commands": {
+              "status": "recorded",
+              "value": [
+                "python3 -m benchmarks.atom_loss.erasure_track run --tier full --output-dir benchmarks/atom_loss/results/erasure-track"
+              ]
+            },
+            "os": {
+              "status": "recorded",
+              "value": "macOS 27.3.1 (build 26C91)"
+            },
+            "cpu_model": {
+              "status": "recorded",
+              "value": "Apple M4"
+            },
+            "rust_version": {
+              "status": "recorded",
+              "value": "rustc 1.93.1 (01f6ddf75 2026-02-11) (Homebrew)"
+            },
+            "python_version": {
+              "status": "recorded",
+              "value": "Python 3.14.7"
+            },
+            "dependency_versions": {
+              "status": "recorded",
+              "value": {
+                "stim": "1.15.0",
+                "pymatching": "2.3.1",
+                "numpy": "2.4.2",
+                "scipy": "1.17.1",
+                "matplotlib": "3.10.8",
+                "rstim": "0.4.1",
+                "renvelope": "0.1.0",
+                "rmatching": "0.4.1",
+                "cargo": "cargo 1.93.1 (Homebrew)"
+              }
+            },
+            "external_repository_commits": {
+              "status": "recorded",
+              "value": []
+            },
+            "seed_policy": {
+              "status": "recorded",
+              "value": {
+                "midswap_sampling_seed_base": 1700,
+                "midswap_decoding_seed": 20260911,
+                "dual_rail_seed": 20260920,
+                "shared_shot_pool_per_case": true
+              }
+            },
+            "build_profile": {
+              "status": "recorded",
+              "value": {
+                "profile": "release",
+                "rstim_binary": "target/release/rstim",
+                "sampling_binary": "target/release/examples/atom_loss_sampling_benchmark",
+                "exporter_binary": "target/release/examples/export_matching_benchmark",
+                "offline_binary": "target/release/examples/offline_matching_benchmark",
+                "dual_rail_binary": "target/release/examples/dual_rail_erasure_benchmark"
+              }
+            },
+            "shots_or_error_budget": {
+              "status": "recorded",
+              "value": {
+                "tier": "full",
+                "midswap_sampling_distances": [
+                  3,
+                  5,
+                  7
+                ],
+                "midswap_sampling_shots": 1024,
+                "midswap_sampling_repeats": 3,
+                "midswap_decoding_cases": [
+                  {
+                    "distance": 3,
+                    "rounds": 3,
+                    "loss_probability": 0.003
+                  },
+                  {
+                    "distance": 3,
+                    "rounds": 3,
+                    "loss_probability": 0.01
+                  },
+                  {
+                    "distance": 5,
+                    "rounds": 5,
+                    "loss_probability": 0.003
+                  },
+                  {
+                    "distance": 5,
+                    "rounds": 5,
+                    "loss_probability": 0.01
+                  }
+                ],
+                "midswap_decoding_shots": 5000,
+                "midswap_decoding_repeats": 3,
+                "dual_rail_train_shots": 8192,
+                "dual_rail_eval_shots": 4096,
+                "dual_rail_sample_shots": 1024,
+                "dual_rail_repeats": 3
+              }
+            },
+            "artifact_hashes": {
+              "status": "recorded",
+              "value": {
+                "benchmarks/atom_loss/results/erasure-track/sampling_overhead.csv": {
+                  "sha256": "75a7773d57e672d4da19a210661b2830f03fff9853db83acad61e855049a8a07"
+                },
+                "benchmarks/atom_loss/results/erasure-track/decoding_comparison.csv": {
+                  "sha256": "39a623d276a79cf23dddfd8d65f0e5702b50dbb780b9071d8ab661aa0ce67482"
+                },
+                "benchmarks/atom_loss/results/erasure-track/summary.json": {
+                  "sha256": "1078780c1937293e85ec49743e7134108a1484f2c5b7299730b81bee0a77de66"
+                },
+                "benchmarks/atom_loss/results/erasure-track/atom_loss_erasure_track.png": {
+                  "sha256": "1309f584803eb2d5efafd440144b3978bf56a5ad4dfc13f012a598b76b8f6046"
+                },
+                "benchmarks/atom_loss/results/erasure-track/summary.md": {
+                  "sha256": "51aed4994be3dff491232f46e297bce629a3ee135c4b6e56a83833e54b346bd9"
+                }
+              }
+            }
+          },
+          "provenance_requirements": [
+            "OS",
+            "CPU model",
+            "Rust version",
+            "Python version",
+            "dependency versions",
+            "external repository commits",
+            "command line",
+            "seeds",
+            "build profile",
+            "shots or error budgets",
+            "date"
+          ],
+          "provenance_sources": [
+            "benchmarks/atom_loss/README.md",
+            "benchmarks/atom_loss/results/erasure-track/provenance.json"
+          ],
+          "claims_limit": "Checked atom-loss and delayed-erasure artifacts document steady-state sampling overhead and conditioned versus erasure-unaware decoding on the stated Mid-SWAP and dual-rail workloads in the recorded environment only.",
+          "caveats": [
+            "Mid-SWAP PyMatching fixed-weight baseline still uses canonical syndromes from the envelope compiler, isolating weight conditioning.",
+            "Dual-rail cavity conditioned vs. unconditioned comparison uses empirical joint-logical fits on identical evaluation shots."
+          ]
         }
       ]
     }
