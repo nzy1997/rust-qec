@@ -62,39 +62,33 @@ href="sampling-data/">Sampling &amp; training data</a>
 </section>
 <section id="benchmark-summary" class="task-section bench-summary" aria-labelledby="benchmark-summary-title">
   <div class="section-heading">
-    <h2 id="benchmark-summary-title">5-Benchmark Summary</h2>
+    <h2 id="benchmark-summary-title">Benchmark Summary</h2>
     <p class="section-copy">Apple M4 release measurements (&gt;1× = faster · <a href="data/benchmark-site.json">provenance</a>).</p>
   </div>
   <div class="bench-summary-grid">
     <article class="bench-card">
-      <span class="bench-eyebrow">B1 · Sampling</span>
+      <span class="bench-eyebrow">Circuit Sampling</span>
       <p class="bench-metric">2.6×–3.4×</p>
       <p class="bench-caption">Speedup vs. Stim<br>4.5×–9.2× on DEM</p>
       <a class="bench-link" href="benchmarks/simulation/">Simulation →</a>
     </article>
     <article class="bench-card">
-      <span class="bench-eyebrow">B2 · MWPM</span>
-      <p class="bench-metric">0.6×–1.4×</p>
-      <p class="bench-caption">Speedup vs. PyMatching<br>Identical LER</p>
-      <a class="bench-link" href="benchmarks/decoders/">MWPM →</a>
-    </article>
-    <article class="bench-card">
-      <span class="bench-eyebrow">B3 · BP-OSD</span>
-      <p class="bench-metric">1.01×–1.15×</p>
-      <p class="bench-caption">Speedup vs. ldpc<br>Matched LER</p>
-      <a class="bench-link" href="benchmarks/decoders/#decoder-results-title">BP-OSD →</a>
-    </article>
-    <article class="bench-card">
-      <span class="bench-eyebrow">B4 · Atom-Loss</span>
-      <p class="bench-metric">6.7× lower LER</p>
-      <p class="bench-caption">vs. unconditioned<br>+4%–26% sample cost</p>
-      <a class="bench-link" href="atom-loss-evidence/">Atom-loss →</a>
-    </article>
-    <article class="bench-card">
-      <span class="bench-eyebrow">B5 · Near-Clifford</span>
+      <span class="bench-eyebrow">Near-Clifford Sampling</span>
       <p class="bench-metric">1.1×–4.0×</p>
       <p class="bench-caption">Speedup vs. Clifft &amp; SymFT<br>Exact reference match</p>
       <a class="bench-link" href="benchmarks/simulation/#magna-cultivation-results">Near-Clifford →</a>
+    </article>
+    <article class="bench-card">
+      <span class="bench-eyebrow">Classical Decoders</span>
+      <p class="bench-metric">Matched LER</p>
+      <p class="bench-caption">MWPM: 0.6×–1.4× vs. PyMatching<br>BP-OSD: 1.01×–1.15× vs. ldpc</p>
+      <a class="bench-link" href="benchmarks/decoders/">Decoders →</a>
+    </article>
+    <article class="bench-card">
+      <span class="bench-eyebrow">Atom-Loss Decoder</span>
+      <p class="bench-metric">6.7× lower LER</p>
+      <p class="bench-caption">vs. unconditioned<br>Up to 365K shots/s</p>
+      <a class="bench-link" href="atom-loss-evidence/">Atom-loss →</a>
     </article>
   </div>
 </section>
