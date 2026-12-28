@@ -331,10 +331,10 @@ fn main() -> Result<(), String> {
         "profiles": profiles,
     });
 
-    if let Some(parent) = cfg.out_path.parent()
-        && !parent.as_os_str().is_empty()
-    {
-        fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    if let Some(parent) = cfg.out_path.parent() {
+        if !parent.as_os_str().is_empty() {
+            fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        }
     }
     fs::write(
         &cfg.out_path,
