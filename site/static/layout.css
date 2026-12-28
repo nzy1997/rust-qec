@@ -122,14 +122,14 @@ body[data-page="home"] .page-content p { max-width: none; text-align: justify; t
 .home-support > div:first-child { flex: 1; min-width: 0; }
 .home-support p { color: var(--muted); }
 .home-support .content-links { flex-shrink: 0; display: grid; }
-/* Home 5-Benchmark Summary KPI cards */
-.bench-summary-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; margin-top: 20px; }
-.bench-card { display: flex; flex-direction: column; min-width: 0; padding: 18px 18px 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); transition: border-color 0.15s ease; }
+/* Home Benchmark Summary KPI cards */
+.bench-summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; margin-top: 20px; }
+.bench-card { display: flex; flex-direction: column; min-width: 0; padding: 20px 20px 18px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); transition: border-color 0.15s ease; }
 .bench-card:hover { border-color: var(--brand-pale); }
-.bench-eyebrow { font-size: .8125rem; font-weight: 650; color: var(--muted); letter-spacing: 0.01em; margin-bottom: 10px; }
+.bench-eyebrow { font-size: .875rem; font-weight: 650; color: var(--muted); letter-spacing: 0.01em; margin-bottom: 10px; }
 body[data-page="home"] .page-content .bench-card p { text-align: left; text-align-last: auto; hyphens: none; }
-.bench-metric { margin: 0 0 8px; font-size: 1.375rem; font-weight: 750; line-height: 1.15; letter-spacing: -0.02em; color: var(--accent-dark); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.bench-caption { margin: 0 0 16px; font-size: .875rem; line-height: 1.45; color: var(--muted); }
+.bench-metric { margin: 0 0 8px; font-size: 1.5rem; font-weight: 750; line-height: 1.15; letter-spacing: -0.02em; color: var(--accent-dark); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bench-caption { margin: 0 0 18px; font-size: .875rem; line-height: 1.5; color: var(--muted); }
 .bench-link { margin-top: auto; font-size: .875rem; font-weight: 600; text-decoration: none; }
 .bench-link:hover { text-decoration: underline; }
 /* Search results and help remain readable without decorative article framing. */
@@ -179,11 +179,9 @@ body[data-page="shot"] .shot-detail { font-size: .875rem; }
   .home-support { display: block; }
   .workflow-grid { gap: 24px; }
   .bench-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .bench-card:nth-child(5) { grid-column: 1 / -1; }
 }
 @media (max-width: 699px) {
   .bench-summary-grid { grid-template-columns: 1fr; }
-  .bench-card:nth-child(5) { grid-column: auto; }
   .top-nav { flex-direction: row; }
   .nav-links { flex-direction: column; align-items: stretch; gap: 14px; }
   .version-inner { font-size: .75rem; gap: 4px 16px; }
