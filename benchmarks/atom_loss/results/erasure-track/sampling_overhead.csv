@@ -1,0 +1,6 @@
+track,workload,distance,rounds,shots,repeats,pauli_only_median_s,pauli_only_shots_per_s,erasure_median_s,erasure_shots_per_s,overhead_ratio
+midswap-atom-loss,surface_code:rotated_memory_z_midswap_d3_r3,3,3,1024,3,0.021520583,47582.35,0.027148542,37718.42,1.261515
+midswap-atom-loss,surface_code:rotated_memory_z_midswap_d5_r5,5,5,1024,3,0.192621416,5316.13,0.221447375,4624.12,1.149651
+midswap-atom-loss,surface_code:rotated_memory_z_midswap_d7_r7,7,7,1024,3,0.935930375,1094.10,1.037243584,987.23,1.108249
+dual-rail-delayed-erasure,dual_rail_cavity:rotated_memory_z_si1000_d3_r3:paper,3,3,1024,3,0.041524167,24660.34,0.043290583,23654.11,1.042539
+dual-rail-delayed-erasure,dual_rail_cavity:rotated_memory_z_si1000_d3_r3:erasure-stress,3,3,1024,3,0.041524167,24660.34,0.043170459,23719.92,1.039647
