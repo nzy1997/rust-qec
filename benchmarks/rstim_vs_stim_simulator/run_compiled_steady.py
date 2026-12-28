@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import argparse
+from dataclasses import dataclass
+from datetime import date
 import hashlib
 import json
 import os
@@ -732,15 +734,560 @@ def run_compiled_steady(args: argparse.Namespace) -> None:
     )
 
 
+@dataclass(frozen=True, slots=True)
+class MatrixCase:
+    case_id: str
+    circuit_family: str
+    distance: int
+    rounds: int
+    workload: str
+    batch_size: int
+    threads: int
+    fixture_path: str
+
+
+MATRIX_VARIANTS = ("rstim-precompiled", "stim-precompiled")
+
+SMOKE_MATRIX_CASES: tuple[MatrixCase, ...] = (
+    MatrixCase(
+        case_id="surface-d5-r5-sample-b1024-t1",
+        circuit_family="surface_code_rotated_memory_z",
+        distance=5,
+        rounds=5,
+        workload="sample",
+        batch_size=1024,
+        threads=1,
+        fixture_path="benchmarks/rstim_vs_stim_simulator/fixtures/stim_surface_code_rotated_memory_z_d5_r5.stim",
+    ),
+    MatrixCase(
+        case_id="surface-d11-r11-sample-b1024-t1",
+        circuit_family="surface_code_rotated_memory_z",
+        distance=11,
+        rounds=11,
+        workload="sample",
+        batch_size=1024,
+        threads=1,
+        fixture_path="benchmarks/rstim_vs_stim_simulator/fixtures/stim_surface_code_rotated_memory_z_d11_r11.stim",
+    ),
+    MatrixCase(
+        case_id="surface-d17-r17-sample-b1024-t1",
+        circuit_family="surface_code_rotated_memory_z",
+        distance=17,
+        rounds=17,
+        workload="sample",
+        batch_size=1024,
+        threads=1,
+        fixture_path="benchmarks/rstim_vs_stim_simulator/fixtures/stim_surface_code_rotated_memory_z_d17_r17.stim",
+    ),
+    MatrixCase(
+        case_id="surface-d25-r25-sample-b1024-t1",
+        circuit_family="surface_code_rotated_memory_z",
+        distance=25,
+        rounds=25,
+        workload="sample",
+        batch_size=1024,
+        threads=1,
+        fixture_path="benchmarks/rstim_vs_stim_simulator/fixtures/stim_surface_code_rotated_memory_z_d25_r25.stim",
+    ),
+    MatrixCase(
+        case_id="bb144-r12-sample-b1024-t1",
+        circuit_family="bb144_memory_z",
+        distance=12,
+        rounds=12,
+        workload="sample",
+        batch_size=1024,
+        threads=1,
+        fixture_path="benchmarks/rstim_vs_stim_simulator/fixtures/bb144_memory_z_r12_p001.stim",
+    ),
+    MatrixCase(
+        case_id="surface-d5-r5-sample-b100000-t1",
+        circuit_family="surface_code_rotated_memory_z",
+        distance=5,
+        rounds=5,
+        workload="sample",
+        batch_size=100_000,
+        threads=1,
+        fixture_path="benchmarks/rstim_vs_stim_simulator/fixtures/stim_surface_code_rotated_memory_z_d5_r5.stim",
+    ),
+    MatrixCase(
+        case_id="surface-d5-r5-sample-b100000-t4",
+        circuit_family="surface_code_rotated_memory_z",
+        distance=5,
+        rounds=5,
+        workload="sample",
+        batch_size=100_000,
+        threads=4,
+        fixture_path="benchmarks/rstim_vs_stim_simulator/fixtures/stim_surface_code_rotated_memory_z_d5_r5.stim",
+    ),
+    MatrixCase(
+        case_id="surface-d11-r11-detect-b1024-t1",
+        circuit_family="surface_code_rotated_memory_z",
+        distance=11,
+        rounds=11,
+        workload="detect",
+        batch_size=1024,
+        threads=1,
+        fixture_path="benchmarks/rstim_vs_stim_simulator/fixtures/stim_surface_code_rotated_memory_z_d11_r11.stim",
+    ),
+    MatrixCase(
+        case_id="surface-d5-r5-sample-dem-b1024-t1",
+        circuit_family="surface_code_rotated_memory_z",
+        distance=5,
+        rounds=5,
+        workload="sample-dem",
+        batch_size=1024,
+        threads=1,
+        fixture_path="benchmarks/rstim_vs_stim_simulator/fixtures/stim_surface_code_rotated_memory_z_d5_r5.dem",
+    ),
+    MatrixCase(
+        case_id="surface-d11-r11-sample-dem-b1024-t1",
+        circuit_family="surface_code_rotated_memory_z",
+        distance=11,
+        rounds=11,
+        workload="sample-dem",
+        batch_size=1024,
+        threads=1,
+        fixture_path="benchmarks/rstim_vs_stim_simulator/fixtures/stim_surface_code_rotated_memory_z_d11_r11.dem",
+    ),
+)
+
+FULL_EXTRA_MATRIX_CASES: tuple[MatrixCase, ...] = (
+    MatrixCase(
+        case_id="surface-d11-r100-sample-b1024-t1",
+        circuit_family="surface_code_rotated_memory_z",
+        distance=11,
+        rounds=100,
+        workload="sample",
+        batch_size=1024,
+        threads=1,
+        fixture_path="benchmarks/rstim_vs_stim_simulator/fixtures/stim_surface_code_rotated_memory_z_d11_r100.stim",
+    ),
+    MatrixCase(
+        case_id="surface-d11-r11-sample-b100000-t1",
+        circuit_family="surface_code_rotated_memory_z",
+        distance=11,
+        rounds=11,
+        workload="sample",
+        batch_size=100_000,
+        threads=1,
+        fixture_path="benchmarks/rstim_vs_stim_simulator/fixtures/stim_surface_code_rotated_memory_z_d11_r11.stim",
+    ),
+    MatrixCase(
+        case_id="surface-d11-r11-sample-b100000-t4",
+        circuit_family="surface_code_rotated_memory_z",
+        distance=11,
+        rounds=11,
+        workload="sample",
+        batch_size=100_000,
+        threads=4,
+        fixture_path="benchmarks/rstim_vs_stim_simulator/fixtures/stim_surface_code_rotated_memory_z_d11_r11.stim",
+    ),
+    MatrixCase(
+        case_id="surface-d5-r5-sample-b1000000-t4",
+        circuit_family="surface_code_rotated_memory_z",
+        distance=5,
+        rounds=5,
+        workload="sample",
+        batch_size=1_000_000,
+        threads=4,
+        fixture_path="benchmarks/rstim_vs_stim_simulator/fixtures/stim_surface_code_rotated_memory_z_d5_r5.stim",
+    ),
+    MatrixCase(
+        case_id="surface-d17-r17-detect-b1024-t1",
+        circuit_family="surface_code_rotated_memory_z",
+        distance=17,
+        rounds=17,
+        workload="detect",
+        batch_size=1024,
+        threads=1,
+        fixture_path="benchmarks/rstim_vs_stim_simulator/fixtures/stim_surface_code_rotated_memory_z_d17_r17.stim",
+    ),
+    MatrixCase(
+        case_id="bb144-r12-detect-b1024-t1",
+        circuit_family="bb144_memory_z",
+        distance=12,
+        rounds=12,
+        workload="detect",
+        batch_size=1024,
+        threads=1,
+        fixture_path="benchmarks/rstim_vs_stim_simulator/fixtures/bb144_memory_z_r12_p001.stim",
+    ),
+    MatrixCase(
+        case_id="bb144-r12-sample-b100000-t4",
+        circuit_family="bb144_memory_z",
+        distance=12,
+        rounds=12,
+        workload="sample",
+        batch_size=100_000,
+        threads=4,
+        fixture_path="benchmarks/rstim_vs_stim_simulator/fixtures/bb144_memory_z_r12_p001.stim",
+    ),
+    MatrixCase(
+        case_id="surface-d11-r11-sample-dem-b100000-t1",
+        circuit_family="surface_code_rotated_memory_z",
+        distance=11,
+        rounds=11,
+        workload="sample-dem",
+        batch_size=100_000,
+        threads=1,
+        fixture_path="benchmarks/rstim_vs_stim_simulator/fixtures/stim_surface_code_rotated_memory_z_d11_r11.dem",
+    ),
+)
+
+
+def matrix_cases_for_tier(tier: str) -> tuple[MatrixCase, ...]:
+    if tier == "smoke":
+        return SMOKE_MATRIX_CASES
+    if tier == "full":
+        return SMOKE_MATRIX_CASES + FULL_EXTRA_MATRIX_CASES
+    raise RunnerError(f"unsupported matrix tier: {tier}")
+
+
+def _run_matrix_case_variant(
+    *,
+    case: MatrixCase,
+    variant: str,
+    command: list[str],
+    seed: int,
+    warmup_rounds: int,
+    measure_rounds: int,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    input_path = (REPO_ROOT / case.fixture_path).resolve()
+    if not input_path.is_file():
+        raise RunnerError(f"matrix fixture does not exist: {case.fixture_path}")
+    fixture_sha256 = _sha256(input_path)
+    worker_cmd = [
+        *command,
+        "--variant",
+        variant,
+        "--workload",
+        case.workload,
+        "--threads",
+        str(case.threads),
+    ]
+    session = WorkerSession(worker_cmd, input_path=input_path, seed=seed)
+    records: list[dict[str, Any]] = []
+    total_rounds = warmup_rounds + measure_rounds
+    try:
+        ready = session.read_ready()
+        if ready.get("variant") != variant:
+            raise RunnerError(f"{case.case_id}/{variant} READY variant mismatch: {ready.get('variant')!r}")
+        if ready.get("fixture_sha256") != fixture_sha256:
+            raise RunnerError(f"{case.case_id}/{variant} READY fixture_sha256 mismatch")
+        bytes_per_shot = int(ready["bytes_per_shot"])
+        expected_output_bytes = bytes_per_shot * case.batch_size
+        records.append(
+            {
+                "record_type": "ready",
+                "case_id": case.case_id,
+                "variant": variant,
+                "workload": case.workload,
+                "threads": case.threads,
+                "telemetry": ready,
+            }
+        )
+        for request_id in range(total_rounds):
+            call_count, data, sample_elapsed_ns, b8_elapsed_ns = session.sample(request_id, case.batch_size)
+            if call_count != request_id + 1:
+                raise RunnerError(f"{case.case_id}/{variant} RESULT sample count {call_count} != {request_id + 1}")
+            if len(data) != expected_output_bytes:
+                raise RunnerError(
+                    f"{case.case_id}/{variant} RESULT length {len(data)} != {expected_output_bytes}"
+                )
+            records.append(
+                {
+                    "record_type": "sample",
+                    "case_id": case.case_id,
+                    "variant": variant,
+                    "workload": case.workload,
+                    "threads": case.threads,
+                    "request_id": request_id,
+                    "sample_call_count": call_count,
+                    "shots": case.batch_size,
+                    "output_format": "b8",
+                    "warmup": request_id < warmup_rounds,
+                    "sample_elapsed_ns": sample_elapsed_ns,
+                    "b8_elapsed_ns": b8_elapsed_ns,
+                    "worker_total_elapsed_ns": sample_elapsed_ns + b8_elapsed_ns,
+                    "output_bytes": len(data),
+                }
+            )
+        final = session.stop()
+        if final.get("sample_call_count") != total_rounds:
+            raise RunnerError(
+                f"{case.case_id}/{variant} FINAL sample_call_count {final.get('sample_call_count')} != {total_rounds}"
+            )
+        records.append(
+            {
+                "record_type": "final",
+                "case_id": case.case_id,
+                "variant": variant,
+                "workload": case.workload,
+                "threads": case.threads,
+                "telemetry": final,
+            }
+        )
+    except BaseException:
+        session.abort()
+        raise
+
+    measured = [r for r in records if r["record_type"] == "sample" and not r["warmup"]]
+    median_call = sorted(measured, key=lambda r: r["worker_total_elapsed_ns"])[len(measured) // 2]
+    median_total_ns = float(statistics.median(r["worker_total_elapsed_ns"] for r in measured))
+    median_shots_per_second = (case.batch_size * 1_000_000_000.0) / max(1.0, median_total_ns)
+    row = {
+        "case_id": case.case_id,
+        "circuit_family": case.circuit_family,
+        "distance": case.distance,
+        "rounds": case.rounds,
+        "workload": case.workload,
+        "batch_size": case.batch_size,
+        "threads": case.threads,
+        "variant": variant,
+        "fixture_path": case.fixture_path,
+        "fixture_sha256": fixture_sha256,
+        "sample_count": len(measured),
+        "precompile_elapsed_ns": int(ready["precompile_elapsed_ns"]),
+        "median_call_sample_elapsed_ns": int(median_call["sample_elapsed_ns"]),
+        "median_call_b8_elapsed_ns": int(median_call["b8_elapsed_ns"]),
+        "median_worker_total_elapsed_ns": int(round(median_total_ns)),
+        "median_shots_per_second": round(median_shots_per_second, 2),
+    }
+    return records, row
+
+
+def _render_matrix_report(summary: dict[str, Any]) -> str:
+    lines = [
+        f"# Steady-State Precompiled Sampling Matrix ({summary['tier']})",
+        "",
+        "| Case | Family | d | r | Workload | Batch | Threads | rstim median (ms) | rstim shots/s | Stim median (ms) | Stim shots/s | rstim vs Stim |",
+        "| --- | --- | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    rows_by_case: dict[str, dict[str, dict[str, Any]]] = {}
+    case_order: list[str] = []
+    for row in summary["rows"]:
+        cid = str(row["case_id"])
+        if cid not in rows_by_case:
+            rows_by_case[cid] = {}
+            case_order.append(cid)
+        rows_by_case[cid][str(row["variant"])] = row
+    for cid in case_order:
+        pair = rows_by_case[cid]
+        r_row = pair["rstim-precompiled"]
+        s_row = pair["stim-precompiled"]
+        r_ms = r_row["median_worker_total_elapsed_ns"] / 1_000_000.0
+        s_ms = s_row["median_worker_total_elapsed_ns"] / 1_000_000.0
+        ratio = s_row["median_worker_total_elapsed_ns"] / max(1, r_row["median_worker_total_elapsed_ns"])
+        lines.append(
+            f"| {cid} | {r_row['circuit_family']} | {r_row['distance']} | {r_row['rounds']} | "
+            f"{r_row['workload']} | {r_row['batch_size']:,} | {r_row['threads']} | "
+            f"{r_ms:.3f} | {r_row['median_shots_per_second']:,.1f} | "
+            f"{s_ms:.3f} | {s_row['median_shots_per_second']:,.1f} | {ratio:.2f}x |"
+        )
+    lines.extend(["", f"Total rows: {len(summary['rows'])}", ""])
+    return "\n".join(lines)
+
+
+def _build_canonical_provenance(
+    *,
+    tier: str,
+    profile: str,
+    seed: int,
+    warmup_rounds: int,
+    measure_rounds: int,
+    cases: tuple[MatrixCase, ...],
+    stim_probe: dict[str, Any],
+    rstim_version: str,
+    rustc_version: str,
+    python_version: str,
+    git_commit: str,
+    cpu_model: str,
+    os_name: str,
+    out_dir: Path,
+    artifact_filenames: tuple[str, ...],
+) -> dict[str, Any]:
+    artifact_hashes = {
+        name: {"sha256": _sha256(out_dir / name)}
+        for name in artifact_filenames
+    }
+    command_str = (
+        f"python3 -m benchmarks.rstim_vs_stim_simulator.run_compiled_steady "
+        f"--tier {tier} --profile {profile} --out {out_dir.as_posix()}"
+    )
+    return {
+        "schema_version": 1,
+        "artifact_date": {"status": "recorded", "value": date.today().isoformat()},
+        "source_commit": {"status": "recorded", "value": git_commit},
+        "commands": {"status": "recorded", "value": [command_str]},
+        "os": {"status": "recorded", "value": os_name},
+        "cpu_model": {"status": "recorded", "value": cpu_model},
+        "rust_version": {"status": "recorded", "value": rustc_version},
+        "python_version": {"status": "recorded", "value": python_version},
+        "dependency_versions": {
+            "status": "recorded",
+            "value": {
+                "stim_version": str(stim_probe.get("version") or ""),
+                "rstim_version": rstim_version,
+                "output_format": "b8",
+            },
+        },
+        "external_repository_commits": {"status": "recorded", "value": []},
+        "seed_policy": {
+            "status": "recorded",
+            "value": f"precompiled_seed_once_base_{seed}_deterministic_per_thread_shard",
+        },
+        "build_profile": {
+            "status": "recorded",
+            "value": {
+                "profile": profile,
+                "rstim_worker": f"target/{profile}/rstim_compiled_steady_worker",
+            },
+        },
+        "shots_or_error_budget": {
+            "status": "recorded",
+            "value": {
+                "tier": tier,
+                "batch_sizes": sorted({c.batch_size for c in cases}),
+                "threads": sorted({c.threads for c in cases}),
+                "warmup_rounds": warmup_rounds,
+                "measure_rounds": measure_rounds,
+            },
+        },
+        "artifact_hashes": {"status": "recorded", "value": artifact_hashes},
+    }
+
+
+def run_compiled_steady_matrix(args: argparse.Namespace) -> None:
+    tier = str(args.tier)
+    profile = str(args.profile or "release")
+    warmup_rounds = args.warmup_rounds if args.warmup_rounds is not None else (1 if tier == "smoke" else 2)
+    measure_rounds = args.measure_rounds if args.measure_rounds is not None else (3 if tier == "smoke" else 5)
+    out_dir = args.out or args.out_dir
+    if out_dir is None:
+        raise RunnerError("--out (or --out-dir) is required in --tier mode")
+
+    cases = matrix_cases_for_tier(tier)
+    stim_command = args.stim_worker_command or default_stim_worker_command()
+    rstim_command = args.rstim_worker_command or build_rstim_worker(profile)
+    stim_probe = _probe_stim_python()
+    if stim_probe.get("version") != "1.15.0":
+        raise RunnerError(
+            f"compiled steady-state matrix runner requires stim==1.15.0, got {stim_probe.get('version')!r}"
+        )
+
+    all_records: list[dict[str, Any]] = []
+    rows: list[dict[str, Any]] = []
+    for case in cases:
+        for variant in MATRIX_VARIANTS:
+            base_command = stim_command if variant in STIM_VARIANTS else rstim_command
+            records, row = _run_matrix_case_variant(
+                case=case,
+                variant=variant,
+                command=base_command,
+                seed=args.seed,
+                warmup_rounds=warmup_rounds,
+                measure_rounds=measure_rounds,
+            )
+            all_records.extend(records)
+            rows.append(row)
+
+    comparisons = []
+    for case in cases:
+        r_row = next(r for r in rows if r["case_id"] == case.case_id and r["variant"] == "rstim-precompiled")
+        s_row = next(r for r in rows if r["case_id"] == case.case_id and r["variant"] == "stim-precompiled")
+        speedup = s_row["median_worker_total_elapsed_ns"] / max(1, r_row["median_worker_total_elapsed_ns"])
+        comparisons.append(
+            {
+                "case_id": case.case_id,
+                "workload": case.workload,
+                "distance": case.distance,
+                "batch_size": case.batch_size,
+                "threads": case.threads,
+                "rstim_median_shots_per_second": r_row["median_shots_per_second"],
+                "stim_median_shots_per_second": s_row["median_shots_per_second"],
+                "rstim_vs_stim_speedup": round(speedup, 3),
+            }
+        )
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "raw.jsonl").write_text("".join(json.dumps(r, sort_keys=True) + "\n" for r in all_records))
+    summary = {
+        "schema_version": 1,
+        "tier": tier,
+        "profile": profile,
+        "timer_scope": TIMER_SCOPE,
+        "measured_records": sum(int(r["sample_count"]) for r in rows),
+        "rows": rows,
+        "comparisons": comparisons,
+    }
+    (out_dir / "summary.json").write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
+    (out_dir / "report.md").write_text(_render_matrix_report(summary))
+
+    python_executable = _resolve_executable("python3") or Path(sys.executable).resolve()
+    python_version = _version_string([str(python_executable), "--version"]) or f"Python {platform.python_version()}"
+    rstim_version = _version_string([*rstim_command, "--version"]) or "rstim unknown"
+    rustc_version = _version_string(["rustc", "--version"]) or "rustc unknown"
+    git_commit = _version_string(["git", "rev-parse", "HEAD"]) or "unknown"
+    cpu_model = _cpu_model()
+    os_name = platform.platform()
+
+    environment = {
+        "git_commit": git_commit,
+        "os": os_name,
+        "cpu_model": cpu_model,
+        "profile": profile,
+        "tier": tier,
+        "timer_scope": TIMER_SCOPE,
+        "stim_version": stim_probe.get("version"),
+        "rstim_version": rstim_version,
+        "rustc_version": rustc_version,
+        "python_version": python_version,
+        "seed": args.seed,
+        "warmup_rounds": warmup_rounds,
+        "measure_rounds": measure_rounds,
+    }
+    (out_dir / "environment.json").write_text(json.dumps(environment, indent=2, sort_keys=True) + "\n")
+
+    provenance = _build_canonical_provenance(
+        tier=tier,
+        profile=profile,
+        seed=args.seed,
+        warmup_rounds=warmup_rounds,
+        measure_rounds=measure_rounds,
+        cases=cases,
+        stim_probe=stim_probe,
+        rstim_version=rstim_version,
+        rustc_version=rustc_version,
+        python_version=python_version,
+        git_commit=git_commit,
+        cpu_model=cpu_model,
+        os_name=os_name,
+        out_dir=out_dir,
+        artifact_filenames=("raw.jsonl", "summary.json", "report.md", "environment.json"),
+    )
+    (out_dir / "provenance.json").write_text(json.dumps(provenance, indent=2, sort_keys=True) + "\n")
+    artifact_hashes = {
+        filename: _sha256(out_dir / filename)
+        for filename in ("raw.jsonl", "summary.json", "report.md", "environment.json", "provenance.json")
+    }
+    (out_dir / "artifact-sha256.json").write_text(json.dumps(artifact_hashes, indent=2, sort_keys=True) + "\n")
+    print(
+        f"PASS compiled steady matrix tier={tier} cases={len(cases)} "
+        f"rows={len(rows)} measured={summary['measured_records']}"
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Run the compiled steady-state benchmark.")
-    parser.add_argument("--manifest", type=Path, required=True)
-    parser.add_argument("--case", required=True)
-    parser.add_argument("--profile", choices=["release", "debug"], required=True)
-    parser.add_argument("--warmup-rounds", type=int, default=2)
-    parser.add_argument("--measure-rounds", type=int, default=7)
+    parser.add_argument("--tier", choices=["smoke", "full"], default=None)
+    parser.add_argument("--out", type=Path, default=None)
+    parser.add_argument("--manifest", type=Path, default=None)
+    parser.add_argument("--case", default=None)
+    parser.add_argument("--profile", choices=["release", "debug"], default=None)
+    parser.add_argument("--warmup-rounds", type=int, default=None)
+    parser.add_argument("--measure-rounds", type=int, default=None)
     parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--out-dir", type=Path, required=True)
+    parser.add_argument("--out-dir", type=Path, default=None)
     parser.add_argument("--stim-worker-command", type=_parse_command, help=argparse.SUPPRESS)
     parser.add_argument("--rstim-worker-command", type=_parse_command, help=argparse.SUPPRESS)
     return parser
@@ -748,6 +1295,29 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.tier is not None:
+        warmup = args.warmup_rounds if args.warmup_rounds is not None else 1
+        measure = args.measure_rounds if args.measure_rounds is not None else 3
+        if warmup < 0 or measure < 1:
+            print("warmup rounds must be nonnegative and measure rounds must be positive", file=sys.stderr)
+            return 1
+        try:
+            run_compiled_steady_matrix(args)
+        except (EOFError, OSError, RunnerError, ValueError) as error:
+            print(error, file=sys.stderr)
+            return 1
+        return 0
+
+    if args.manifest is None or args.case is None or args.profile is None or args.out_dir is None:
+        print(
+            "single-case mode requires --manifest, --case, --profile, and --out-dir (or use --tier and --out)",
+            file=sys.stderr,
+        )
+        return 2
+    if args.warmup_rounds is None:
+        args.warmup_rounds = 2
+    if args.measure_rounds is None:
+        args.measure_rounds = 7
     if args.warmup_rounds < 0 or args.measure_rounds < 1:
         print("warmup rounds must be nonnegative and measure rounds must be positive", file=sys.stderr)
         return 1

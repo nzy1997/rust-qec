@@ -1,0 +1,15 @@
+{
+  "cpu_model": "Apple M4",
+  "git_commit": "85f1f479c4ca7a1cd444ab65383be881887ef772",
+  "measure_rounds": 5,
+  "os": "macOS-27.3.1-arm64-arm-64bit-Mach-O",
+  "profile": "release",
+  "python_version": "Python 3.14.7",
+  "rstim_version": "rstim 0.4.1",
+  "rustc_version": "rustc 1.93.1 (01f6ddf75 2026-02-11) (Homebrew)",
+  "seed": 0,
+  "stim_version": "1.15.0",
+  "tier": "full",
+  "timer_scope": "worker_sample_path_and_b8_output_excluding_precompile_and_transport",
+  "warmup_rounds": 2
+}

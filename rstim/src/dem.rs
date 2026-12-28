@@ -153,8 +153,12 @@ impl DetectorErrorModel {
             observable_flips: BitTable::try_new(self.num_observables, num_shots)
                 .map_err(|err| format!("BitTable allocation failed: {err:?}"))?,
         };
+        if num_shots == 0 {
+            return Ok(out);
+        }
         let wpr = out.detections.words_per_row();
-        sample_instrs_batch(&self.instrs, &mut out, wpr, 0, rng);
+        let mut scratch = vec![0u64; wpr];
+        sample_instrs_batch(&self.instrs, &mut out, num_shots, wpr, &mut scratch, 0, rng);
         Ok(out)
     }
 }
@@ -268,10 +272,91 @@ fn sample_instrs(
     offset
 }
 
+const SPARSE_DEM_BERNOULLI_MAX_PROBABILITY: f64 = 0.05;
+
+fn dem_probability_threshold_u64(p: f64) -> u64 {
+    (p * 18_446_744_073_709_551_616.0) as u64
+}
+
+fn xor_mask_into_targets(
+    targets: &[DemTarget],
+    offset: usize,
+    out: &mut DemBatchOutput,
+    noise: &[u64],
+) {
+    let wpr = noise.len();
+    for t in targets {
+        match t {
+            DemTarget::Detector(i) => {
+                let row = i + offset;
+                if row < out.detections.num_major() {
+                    let words = out.detections.row_words_mut(row);
+                    for w in 0..wpr {
+                        words[w] ^= noise[w];
+                    }
+                }
+            }
+            DemTarget::Observable(i) => {
+                if *i < out.observable_flips.num_major() {
+                    let words = out.observable_flips.row_words_mut(*i);
+                    for w in 0..wpr {
+                        words[w] ^= noise[w];
+                    }
+                }
+            }
+            DemTarget::Separator => {}
+        }
+    }
+}
+
+fn xor_sparse_error_into_targets(
+    targets: &[DemTarget],
+    offset: usize,
+    out: &mut DemBatchOutput,
+    num_shots: usize,
+    p: f64,
+    rng: &mut impl Rng,
+) {
+    let log_one_minus_p = (-p).ln_1p();
+    let mut next_candidate = 0usize;
+    while next_candidate < num_shots {
+        let mut u = rng.r#gen::<f64>();
+        while u == 0.0 {
+            u = rng.r#gen::<f64>();
+        }
+        let skip = (u.ln() / log_one_minus_p).floor() as usize;
+        let shot = next_candidate.saturating_add(skip);
+        if shot >= num_shots {
+            break;
+        }
+        let word_idx = shot / 64;
+        let mask = 1u64 << (shot % 64);
+        for t in targets {
+            match t {
+                DemTarget::Detector(i) => {
+                    let row = i + offset;
+                    if row < out.detections.num_major() {
+                        out.detections.row_words_mut(row)[word_idx] ^= mask;
+                    }
+                }
+                DemTarget::Observable(i) => {
+                    if *i < out.observable_flips.num_major() {
+                        out.observable_flips.row_words_mut(*i)[word_idx] ^= mask;
+                    }
+                }
+                DemTarget::Separator => {}
+            }
+        }
+        next_candidate = shot + 1;
+    }
+}
+
 fn sample_instrs_batch(
     instrs: &[DemInstruction],
     out: &mut DemBatchOutput,
+    num_shots: usize,
     wpr: usize,
+    scratch: &mut [u64],
     det_offset: usize,
     rng: &mut impl Rng,
 ) -> usize {
@@ -282,28 +367,27 @@ fn sample_instrs_batch(
                 probability,
                 targets,
             } => {
-                let noise = random_bits_with_prob(wpr, *probability, rng);
-                for t in targets {
-                    match t {
-                        DemTarget::Detector(i) => {
-                            let row = i + offset;
-                            if row < out.detections.num_major() {
-                                let words = out.detections.row_words_mut(row);
-                                for w in 0..wpr {
-                                    words[w] ^= noise[w];
-                                }
-                            }
+                let p = *probability;
+                if p <= 0.0 || targets.is_empty() {
+                    continue;
+                }
+                if p >= 1.0 {
+                    scratch.fill(!0u64);
+                    let valid_in_last = num_shots % 64;
+                    if valid_in_last != 0 {
+                        if let Some(last) = scratch.last_mut() {
+                            *last &= (1u64 << valid_in_last) - 1;
                         }
-                        DemTarget::Observable(i) => {
-                            if *i < out.observable_flips.num_major() {
-                                let words = out.observable_flips.row_words_mut(*i);
-                                for w in 0..wpr {
-                                    words[w] ^= noise[w];
-                                }
-                            }
-                        }
-                        DemTarget::Separator => {}
                     }
+                    xor_mask_into_targets(targets, offset, out, scratch);
+                } else if p <= SPARSE_DEM_BERNOULLI_MAX_PROBABILITY {
+                    if dem_probability_threshold_u64(p) == 0 {
+                        continue;
+                    }
+                    xor_sparse_error_into_targets(targets, offset, out, num_shots, p, rng);
+                } else {
+                    fill_dense_random_bits(scratch, num_shots, p, rng);
+                    xor_mask_into_targets(targets, offset, out, scratch);
                 }
             }
             DemInstruction::ShiftDetectors {
@@ -313,7 +397,15 @@ fn sample_instrs_batch(
             }
             DemInstruction::Repeat { count, body } => {
                 for _ in 0..*count {
-                    offset = sample_instrs_batch(body.instructions(), out, wpr, offset, rng);
+                    offset = sample_instrs_batch(
+                        body.instructions(),
+                        out,
+                        num_shots,
+                        wpr,
+                        scratch,
+                        offset,
+                        rng,
+                    );
                 }
             }
             DemInstruction::Detector { .. } | DemInstruction::LogicalObservable { .. } => {}
@@ -322,23 +414,22 @@ fn sample_instrs_batch(
     offset
 }
 
-fn random_bits_with_prob(words: usize, p: f64, rng: &mut impl Rng) -> Vec<u64> {
-    let mut result = vec![0u64; words];
-    if p <= 0.0 {
-        return result;
+fn fill_dense_random_bits(result: &mut [u64], valid_bits: usize, p: f64, rng: &mut impl Rng) {
+    result.fill(0);
+    let threshold = dem_probability_threshold_u64(p);
+    if threshold == 0 {
+        return;
     }
-    if p >= 1.0 {
-        result.fill(!0u64);
-        return result;
-    }
-    for w in &mut result {
-        for bit in 0..64u32 {
-            if rng.r#gen::<f64>() < p {
-                *w |= 1u64 << bit;
+    for (word_idx, w) in result.iter_mut().enumerate() {
+        let valid_in_word = valid_bits.saturating_sub(word_idx * 64).min(64);
+        let mut acc = 0u64;
+        for bit in 0..valid_in_word {
+            if rng.r#gen::<u64>() < threshold {
+                acc |= 1u64 << bit;
             }
         }
+        *w = acc;
     }
-    result
 }
 
 fn fmt_float(v: f64) -> String {

@@ -1,0 +1,123 @@
+{
+  "id": "compiled-steady-matrix-release",
+  "title": "Steady-state precompiled rstim-vs-Stim sampling matrix (surface d=5..25, BB144, batch 10^3..10^6, sample/detect/sample_dem)",
+  "status": "existing",
+  "tier": "full",
+  "artifacts": [
+    {
+      "path": "benchmarks/rstim_vs_stim_simulator/results/compiled-steady-matrix-release/summary.json",
+      "kind": "json",
+      "checked": true
+    },
+    {
+      "path": "benchmarks/rstim_vs_stim_simulator/results/compiled-steady-matrix-release/report.md",
+      "kind": "markdown",
+      "checked": true
+    },
+    {
+      "path": "benchmarks/rstim_vs_stim_simulator/results/compiled-steady-matrix-release/environment.json",
+      "kind": "json",
+      "checked": true
+    },
+    {
+      "path": "benchmarks/rstim_vs_stim_simulator/results/compiled-steady-matrix-release/provenance.json",
+      "kind": "json",
+      "checked": true
+    }
+  ],
+  "commands": [
+    "python3 -m benchmarks.rstim_vs_stim_simulator.run_compiled_steady --tier smoke --out /tmp/b1-smoke",
+    "python3 -m benchmarks.rstim_vs_stim_simulator.run_compiled_steady --tier full --profile release --out benchmarks/rstim_vs_stim_simulator/results/compiled-steady-matrix-release",
+    "python3 -m benchmarks.rstim_vs_stim_simulator.validate_evidence_bundles --bundle benchmarks/rstim_vs_stim_simulator/results/compiled-steady-matrix-release"
+  ],
+  "provenance": {
+    "schema_version": 1,
+    "artifact_date": {
+      "status": "recorded",
+      "value": "2026-12-28"
+    },
+    "source_commit": {
+      "status": "recorded",
+      "value": "85f1f479c4ca7a1cd444ab65383be881887ef772"
+    },
+    "commands": {
+      "status": "recorded",
+      "value": [
+        "python3 -m benchmarks.rstim_vs_stim_simulator.run_compiled_steady --tier full --profile release --out benchmarks/rstim_vs_stim_simulator/results/compiled-steady-matrix-release"
+      ]
+    },
+    "os": {
+      "status": "recorded",
+      "value": "macOS-27.3.1-arm64-arm-64bit-Mach-O"
+    },
+    "cpu_model": {
+      "status": "recorded",
+      "value": "Apple M4"
+    },
+    "rust_version": {
+      "status": "recorded",
+      "value": "rustc 1.93.1 (01f6ddf75 2026-02-11) (Homebrew)"
+    },
+    "python_version": {
+      "status": "recorded",
+      "value": "Python 3.14.7"
+    },
+    "dependency_versions": {
+      "status": "recorded",
+      "value": {
+        "stim_version": "1.15.0",
+        "rstim_version": "rstim 0.4.1",
+        "output_format": "b8"
+      }
+    },
+    "external_repository_commits": {
+      "status": "recorded",
+      "value": []
+    },
+    "seed_policy": {
+      "status": "recorded",
+      "value": "precompiled_seed_once_base_0_deterministic_per_thread_shard"
+    },
+    "build_profile": {
+      "status": "recorded",
+      "value": {
+        "profile": "release",
+        "rstim_worker": "target/release/rstim_compiled_steady_worker"
+      }
+    },
+    "shots_or_error_budget": {
+      "status": "recorded",
+      "value": {
+        "tier": "full",
+        "batch_sizes": [
+          1024,
+          100000,
+          1000000
+        ],
+        "threads": [
+          1,
+          4
+        ],
+        "warmup_rounds": 2,
+        "measure_rounds": 5
+      }
+    },
+    "artifact_hashes": {
+      "status": "recorded",
+      "value": {
+        "benchmarks/rstim_vs_stim_simulator/results/compiled-steady-matrix-release/summary.json": {
+          "sha256": "10301da05967655343c692052b7854ea49d3dc906e48f6bf23fb927443665258"
+        },
+        "benchmarks/rstim_vs_stim_simulator/results/compiled-steady-matrix-release/report.md": {
+          "sha256": "1c625e1513b50907aab6ef7d0def6e273ff90e3375facfb58b65f276d9ce04c7"
+        },
+        "benchmarks/rstim_vs_stim_simulator/results/compiled-steady-matrix-release/environment.json": {
+          "sha256": "5450e887f6cca0eaa2ed5410e00cc17307e5374e7f0fc6c62d8252ec17bae4fc"
+        },
+        "benchmarks/rstim_vs_stim_simulator/results/compiled-steady-matrix-release/provenance.json": {
+          "sha256": "2d59a6015dc0736d7c4883c4dbbe6e9691fd02efff0d09038b2b3df8539adb81"
+        }
+      }
+    }
+  }
+}
