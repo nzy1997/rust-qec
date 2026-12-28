@@ -945,7 +945,7 @@ def verify_erasure_track(
         if native.get("prediction_sha256") != offline.get("prediction_sha256"):
             errors.append("offline and streaming native predictions disagree")
         # Paired discordance consistency check
-        for py_name, py_entry in (("pymatching-envelope", py_env), ("pymatching-fixed", py_entry if False else py_fix)):
+        for py_name, py_entry in (("pymatching-envelope", py_env), ("pymatching-fixed", py_fix)):
             a = py_entry.get("paired_native_only_wrong")
             b = py_entry.get("paired_python_only_wrong")
             dis = py_entry.get("disagreements_with_native")

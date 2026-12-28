@@ -165,6 +165,14 @@ def default_stim_worker_command() -> list[str]:
     ]
 
 
+def default_stim_matrix_worker_command() -> list[str]:
+    return [
+        "python3",
+        "-m",
+        "benchmarks.rstim_vs_stim_simulator.workers.stim_compiled_steady_matrix",
+    ]
+
+
 def default_rstim_worker_command(profile: str) -> list[str]:
     return [f"target/{profile}/rstim_compiled_steady_worker"]
 
@@ -1167,7 +1175,7 @@ def run_compiled_steady_matrix(args: argparse.Namespace) -> None:
         raise RunnerError("--out (or --out-dir) is required in --tier mode")
 
     cases = matrix_cases_for_tier(tier)
-    stim_command = args.stim_worker_command or default_stim_worker_command()
+    stim_command = args.stim_worker_command or default_stim_matrix_worker_command()
     rstim_command = args.rstim_worker_command or build_rstim_worker(profile)
     stim_probe = _probe_stim_python()
     if stim_probe.get("version") != "1.15.0":

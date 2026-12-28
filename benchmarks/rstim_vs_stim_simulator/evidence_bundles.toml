@@ -102,11 +102,11 @@ sha256 = "863bde24be133bee991198220e9729af153595545dce640b093adac36ddf87cb"
 [[bundles.repository_inputs]]
 path = "benchmarks/rstim_vs_stim_simulator/run_compiled_steady.py"
 # Current runner supports both single-case and --tier multi-scale steady-state matrix runs; recorded single-case results are unchanged.
-sha256 = "27f72501a7e5f8ca6896647867ad3c04641a1f7f0dc808e15f47f782b7081b3b"
+sha256 = "2ec8e9cfc880db2d3908ac91eb261566b27714d511d5795040d26fee856e7055"
 
 [[bundles.repository_inputs]]
 path = "benchmarks/rstim_vs_stim_simulator/workers/stim_compiled_steady.py"
-sha256 = "b29253e5dca0a0671ee45f2d3ed16b85639cffcd88fdbf74cec3e4428e2daacc"
+sha256 = "29839dbef8c4b51e617eeb161ca5f69975599028c7b9ecb2fc02bb0d0638f785"
 
 [[bundles.artifacts]]
 path = "artifact-sha256.json"

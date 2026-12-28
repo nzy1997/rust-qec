@@ -6,7 +6,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::time::Instant;
 
-use rand::{rngs::StdRng, SeedableRng};
+use rand::{SeedableRng, rngs::StdRng};
 use rstim::codegen::surface_code::rotated_memory_z_si1000;
 use rstim::dual_rail_cavity::{
     CompiledDualRailCavity, DualRailParameters, DualRailShot, ErasureCheck,
@@ -331,7 +331,9 @@ fn main() -> Result<(), String> {
         "profiles": profiles,
     });
 
-    if let Some(parent) = cfg.out_path.parent() {
+    if let Some(parent) = cfg.out_path.parent()
+        && !parent.as_os_str().is_empty()
+    {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
     fs::write(
