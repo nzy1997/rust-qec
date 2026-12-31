@@ -1,0 +1,13 @@
+case_id,label,code_id,n,k,exact_dx,exact_dz,exact_distance,random_seeds,random_bounds,random_best_bound,random_exact_hits,random_seed_count,random_wall_median_s,highs_status,highs_bound_type,highs_weight,highs_wall_s,stim_status,stim_dx,stim_dz,stim_distance,stim_wall_median_s,stim_max_col_weight,tropidist_ref_dx,tropidist_ref_dz,tropidist_ref_wall_s,tropidist_ref_rev,witnesses_verified
+steane,Steane,steane,7,1,3,3,3,7;11;17,3;3;3,3,3,3,0.003000,completed,exact,3,0.012846,not_applicable_non_graphlike,,,,,3,3,3,0.186,1b33fa56,4
+surface_d5,Rotated surface d=5,surface_rotated:d=5,25,1,5,5,5,7;11;17,5;5;5,5,3,3,0.005037,completed,exact,5,0.037207,ok,5,5,5,0.000025,2,5,5,0.198,1b33fa56,6
+surface_d9,Rotated surface d=9,surface_rotated:d=9,81,1,9,9,9,7;11;17,9;9;9,9,3,3,0.018930,completed,exact,9,1.588039,ok,9,9,9,0.000118,2,9,9,0.183,1b33fa56,6
+toric_d5,Toric d=5,toric:d=5,50,2,5,5,5,7;11;17,5;5;5,5,3,3,0.010212,completed,exact,5,1.743160,ok,5,5,5,0.000311,2,5,5,0.183,1b33fa56,6
+toric_d9,Toric d=9,toric:d=9,162,2,9,9,9,7;11;17,9;9;9,9,3,3,0.065164,completed,exact,9,14.209366,ok,9,9,9,0.003267,2,9,9,0.207,1b33fa56,6
+color_d5,6.6.6 color d=5,color_666:d=5,19,1,5,5,5,7;11;17,5;5;5,5,3,3,0.004097,completed,exact,5,0.205875,not_applicable_non_graphlike,,,,,3,5,5,0.181,1b33fa56,4
+color_d9,6.6.6 color d=9,color_666:d=9,61,1,9,9,9,7;11;17,9;9;9,9,3,3,0.012982,completed,exact,9,8.883500,not_applicable_non_graphlike,,,,,3,9,9,0.189,1b33fa56,4
+bb72,BB72,bb72,72,12,6,6,6,7;11;17,6;6;6,6,3,3,0.019305,timeout,upper,6,30.012100,not_applicable_non_graphlike,,,,,3,6,6,0.198,1b33fa56,4
+bb90,BB90,"bb:lx=15,ly=3,a=9:0|0:1|0:2,b=0:0|2:0|7:0",90,8,10,10,10,7;11;17,10;10;10,10,3,3,0.031367,timeout,upper,10,30.015687,not_applicable_non_graphlike,,,,,3,10,10,0.200,1b33fa56,4
+bb108,BB108,"bb:lx=9,ly=6,a=3:0|0:1|0:2,b=0:3|1:0|2:0",108,8,10,10,10,7;11;17,10;10;10,10,3,3,0.041361,timeout,upper,12,30.039636,not_applicable_non_graphlike,,,,,3,10,10,0.213,1b33fa56,4
+bb144,BB144 (gross),"bb:lx=12,ly=6,a=3:0|0:1|0:2,b=0:3|1:0|2:0",144,12,12,12,12,7;11;17,12;12;12,12,3,3,0.075361,timeout,upper,12,30.048582,not_applicable_non_graphlike,,,,,3,12,12,0.252,1b33fa56,4
+bb288,BB288 (two-gross),"bb:lx=12,ly=12,a=3:0|0:2|0:7,b=0:3|1:0|2:0",288,12,18,18,18,7;11;17,18;18;18,18,3,3,0.371946,timeout,upper,18,30.462500,not_applicable_non_graphlike,,,,,3,18,18,1.909,1b33fa56,4

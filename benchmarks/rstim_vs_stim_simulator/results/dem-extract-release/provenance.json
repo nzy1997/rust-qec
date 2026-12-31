@@ -1,0 +1,195 @@
+{
+  "artifact_date": {
+    "status": "recorded",
+    "value": "2026-12-31"
+  },
+  "artifact_hashes": {
+    "status": "recorded",
+    "value": {
+      "report.md": {
+        "sha256": "355208d1d8436638ca0d8f594f2baf46206151758d370d2980aedc7b4762c892"
+      },
+      "results.csv": {
+        "sha256": "c4a017d3a2cfbb717020e3400f4645fb2a0e67145064f6125e7b2e036e946548"
+      },
+      "summary.json": {
+        "sha256": "34c6c9cea6490bf3494be9137624bf2b850f8ce0beba533ccf58746e28f1fb76"
+      }
+    }
+  },
+  "build_profile": {
+    "status": "recorded",
+    "value": {
+      "profile": "release",
+      "rstim_helper": "target/release/examples/dem_extract_bench"
+    }
+  },
+  "commands": {
+    "status": "recorded",
+    "value": [
+      "python3 -m benchmarks.rstim_vs_stim_simulator.run_dem_extract run --tier full --profile release --out benchmarks/rstim_vs_stim_simulator/results/dem-extract-release",
+      "python3 -m benchmarks.rstim_vs_stim_simulator.run_dem_extract verify --dir benchmarks/rstim_vs_stim_simulator/results/dem-extract-release"
+    ]
+  },
+  "cpu_model": {
+    "status": "recorded",
+    "value": "Apple M4"
+  },
+  "dependency_versions": {
+    "status": "recorded",
+    "value": {
+      "rstim_version": "rstim 0.4.1",
+      "stim_version": "1.15.0"
+    }
+  },
+  "external_repository_commits": {
+    "status": "recorded",
+    "value": []
+  },
+  "os": {
+    "status": "recorded",
+    "value": "macOS-27.3.1-arm64-arm-64bit-Mach-O"
+  },
+  "python_version": {
+    "status": "recorded",
+    "value": "Python 3.14.7"
+  },
+  "rust_version": {
+    "status": "recorded",
+    "value": "rustc 1.93.1 (01f6ddf75 2026-02-11) (Homebrew)"
+  },
+  "schema_version": 1,
+  "seed_policy": {
+    "status": "recorded",
+    "value": "deterministic_exact_dem_analysis_no_rng_seed"
+  },
+  "shots_or_error_budget": {
+    "status": "recorded",
+    "value": {
+      "case_count": 9,
+      "max_prob_abs_tol": 1e-12,
+      "measure_rounds": 7,
+      "tier": "full",
+      "total_prob_mass_abs_tol": 1e-09,
+      "warmup_rounds": 2
+    }
+  },
+  "site_evidence_item": {
+    "artifacts": [
+      {
+        "checked": true,
+        "kind": "csv",
+        "path": "benchmarks/rstim_vs_stim_simulator/results/dem-extract-release/results.csv"
+      },
+      {
+        "checked": true,
+        "kind": "json",
+        "path": "benchmarks/rstim_vs_stim_simulator/results/dem-extract-release/summary.json"
+      },
+      {
+        "checked": true,
+        "kind": "markdown",
+        "path": "benchmarks/rstim_vs_stim_simulator/results/dem-extract-release/report.md"
+      },
+      {
+        "checked": true,
+        "kind": "json",
+        "path": "benchmarks/rstim_vs_stim_simulator/results/dem-extract-release/provenance.json"
+      }
+    ],
+    "commands": [
+      "python3 -m benchmarks.rstim_vs_stim_simulator.run_dem_extract run --tier smoke --out /tmp/dem-extract-smoke",
+      "python3 -m benchmarks.rstim_vs_stim_simulator.run_dem_extract run --tier full --profile release --out benchmarks/rstim_vs_stim_simulator/results/dem-extract-release",
+      "python3 -m benchmarks.rstim_vs_stim_simulator.run_dem_extract verify --dir benchmarks/rstim_vs_stim_simulator/results/dem-extract-release"
+    ],
+    "id": "dem-extract-full-release",
+    "provenance": {
+      "artifact_date": {
+        "status": "recorded",
+        "value": "2026-12-31"
+      },
+      "artifact_hashes": {
+        "status": "recorded",
+        "value": {
+          "benchmarks/rstim_vs_stim_simulator/results/dem-extract-release/report.md": {
+            "sha256": "355208d1d8436638ca0d8f594f2baf46206151758d370d2980aedc7b4762c892"
+          },
+          "benchmarks/rstim_vs_stim_simulator/results/dem-extract-release/results.csv": {
+            "sha256": "c4a017d3a2cfbb717020e3400f4645fb2a0e67145064f6125e7b2e036e946548"
+          },
+          "benchmarks/rstim_vs_stim_simulator/results/dem-extract-release/summary.json": {
+            "sha256": "34c6c9cea6490bf3494be9137624bf2b850f8ce0beba533ccf58746e28f1fb76"
+          }
+        }
+      },
+      "build_profile": {
+        "status": "recorded",
+        "value": {
+          "profile": "release",
+          "rstim_helper": "target/release/examples/dem_extract_bench"
+        }
+      },
+      "commands": {
+        "status": "recorded",
+        "value": [
+          "python3 -m benchmarks.rstim_vs_stim_simulator.run_dem_extract run --tier full --profile release --out benchmarks/rstim_vs_stim_simulator/results/dem-extract-release",
+          "python3 -m benchmarks.rstim_vs_stim_simulator.run_dem_extract verify --dir benchmarks/rstim_vs_stim_simulator/results/dem-extract-release"
+        ]
+      },
+      "cpu_model": {
+        "status": "recorded",
+        "value": "Apple M4"
+      },
+      "dependency_versions": {
+        "status": "recorded",
+        "value": {
+          "rstim_version": "rstim 0.4.1",
+          "stim_version": "1.15.0"
+        }
+      },
+      "external_repository_commits": {
+        "status": "recorded",
+        "value": []
+      },
+      "os": {
+        "status": "recorded",
+        "value": "macOS-27.3.1-arm64-arm-64bit-Mach-O"
+      },
+      "python_version": {
+        "status": "recorded",
+        "value": "Python 3.14.7"
+      },
+      "rust_version": {
+        "status": "recorded",
+        "value": "rustc 1.93.1 (01f6ddf75 2026-02-11) (Homebrew)"
+      },
+      "schema_version": 1,
+      "seed_policy": {
+        "status": "recorded",
+        "value": "deterministic_exact_dem_analysis_no_rng_seed"
+      },
+      "shots_or_error_budget": {
+        "status": "recorded",
+        "value": {
+          "case_count": 9,
+          "max_prob_abs_tol": 1e-12,
+          "measure_rounds": 7,
+          "tier": "full",
+          "total_prob_mass_abs_tol": 1e-09,
+          "warmup_rounds": 2
+        }
+      },
+      "source_commit": {
+        "status": "recorded",
+        "value": "feb53f60c4289ca92cd4324a86a76cd1dbee31fb"
+      }
+    },
+    "status": "existing",
+    "tier": "full",
+    "title": "In-process rstim-vs-Stim DEM extraction benchmark (surface d=5..25 raw/decomposed, BB144 raw)"
+  },
+  "source_commit": {
+    "status": "recorded",
+    "value": "feb53f60c4289ca92cd4324a86a76cd1dbee31fb"
+  }
+}
