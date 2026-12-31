@@ -1,0 +1,732 @@
+{
+  "schema_version": 1,
+  "track": "qec-code-css-distance",
+  "tier": "full",
+  "case_count": 12,
+  "all_witnesses_verified": true,
+  "tropidist_reference_baseline": {
+    "repository": "https://github.com/Fanerst/tropidist",
+    "commit": "1b33fa5607d816eb11a340793e6b493adbdc0ffd",
+    "source_doc": "qec-code/doc/distance_benchmark.md",
+    "note": "Pinned reference baseline recorded on Apple M4 (macOS 27.0.1, 2026-12-03) from Fanerst/tropidist commit 1b33fa5607d816eb11a340793e6b493adbdc0ffd; not re-executed live in this run."
+  },
+  "totals": {
+    "random_exact_hits": 36,
+    "random_total_runs": 36,
+    "highs_exact_count": 7,
+    "highs_feasible_count": 12,
+    "stim_applicable_count": 4,
+    "stim_exact_count": 4,
+    "witnesses_verified": 56
+  },
+  "cases": [
+    {
+      "case_id": "steane",
+      "label": "Steane",
+      "code_id": "steane",
+      "paper_instance": null,
+      "n": 7,
+      "k": 1,
+      "exact_dx": 3,
+      "exact_dz": 3,
+      "exact_distance": 3,
+      "random_window": {
+        "seeds": [
+          7,
+          11,
+          17
+        ],
+        "bounds": [
+          3,
+          3,
+          3
+        ],
+        "best_bound": 3,
+        "exact_hits": 3,
+        "seed_count": 3,
+        "wall_times_s": [
+          0.00320291705429554,
+          0.0030000839615240693,
+          0.002896958962082863
+        ],
+        "wall_median_s": 0.0030000839615240693,
+        "witnesses_verified": 3
+      },
+      "highs": {
+        "status": "completed",
+        "bound_type": "exact",
+        "weight": 3,
+        "wall_s": 0.012846000026911497,
+        "witnesses_verified": 1
+      },
+      "stim_graphlike": {
+        "status": "not_applicable_non_graphlike",
+        "dx": null,
+        "dz": null,
+        "distance": null,
+        "wall_median_s": null,
+        "max_col_weight": 3,
+        "witnesses_verified": 0
+      },
+      "tropidist_reference": {
+        "source": "qec-code/doc/distance_benchmark.md",
+        "commit": "1b33fa5607d816eb11a340793e6b493adbdc0ffd",
+        "mode": "pinned_reference_baseline",
+        "dx": 3,
+        "dz": 3,
+        "distance": 3,
+        "wall_median_s": 0.186
+      },
+      "witnesses_verified": 4
+    },
+    {
+      "case_id": "surface_d5",
+      "label": "Rotated surface d=5",
+      "code_id": "surface_rotated:d=5",
+      "paper_instance": null,
+      "n": 25,
+      "k": 1,
+      "exact_dx": 5,
+      "exact_dz": 5,
+      "exact_distance": 5,
+      "random_window": {
+        "seeds": [
+          7,
+          11,
+          17
+        ],
+        "bounds": [
+          5,
+          5,
+          5
+        ],
+        "best_bound": 5,
+        "exact_hits": 3,
+        "seed_count": 3,
+        "wall_times_s": [
+          0.005154874990694225,
+          0.005015624919906259,
+          0.005037249997258186
+        ],
+        "wall_median_s": 0.005037249997258186,
+        "witnesses_verified": 3
+      },
+      "highs": {
+        "status": "completed",
+        "bound_type": "exact",
+        "weight": 5,
+        "wall_s": 0.037206541979685426,
+        "witnesses_verified": 1
+      },
+      "stim_graphlike": {
+        "status": "ok",
+        "dx": 5,
+        "dz": 5,
+        "distance": 5,
+        "wall_median_s": 2.53340695053339e-05,
+        "max_col_weight": 2,
+        "witnesses_verified": 2
+      },
+      "tropidist_reference": {
+        "source": "qec-code/doc/distance_benchmark.md",
+        "commit": "1b33fa5607d816eb11a340793e6b493adbdc0ffd",
+        "mode": "pinned_reference_baseline",
+        "dx": 5,
+        "dz": 5,
+        "distance": 5,
+        "wall_median_s": 0.198
+      },
+      "witnesses_verified": 6
+    },
+    {
+      "case_id": "surface_d9",
+      "label": "Rotated surface d=9",
+      "code_id": "surface_rotated:d=9",
+      "paper_instance": null,
+      "n": 81,
+      "k": 1,
+      "exact_dx": 9,
+      "exact_dz": 9,
+      "exact_distance": 9,
+      "random_window": {
+        "seeds": [
+          7,
+          11,
+          17
+        ],
+        "bounds": [
+          9,
+          9,
+          9
+        ],
+        "best_bound": 9,
+        "exact_hits": 3,
+        "seed_count": 3,
+        "wall_times_s": [
+          0.018962375004775822,
+          0.018872249987907708,
+          0.01892987499013543
+        ],
+        "wall_median_s": 0.01892987499013543,
+        "witnesses_verified": 3
+      },
+      "highs": {
+        "status": "completed",
+        "bound_type": "exact",
+        "weight": 9,
+        "wall_s": 1.5880393750267103,
+        "witnesses_verified": 1
+      },
+      "stim_graphlike": {
+        "status": "ok",
+        "dx": 9,
+        "dz": 9,
+        "distance": 9,
+        "wall_median_s": 0.00011775002349168062,
+        "max_col_weight": 2,
+        "witnesses_verified": 2
+      },
+      "tropidist_reference": {
+        "source": "qec-code/doc/distance_benchmark.md",
+        "commit": "1b33fa5607d816eb11a340793e6b493adbdc0ffd",
+        "mode": "pinned_reference_baseline",
+        "dx": 9,
+        "dz": 9,
+        "distance": 9,
+        "wall_median_s": 0.183
+      },
+      "witnesses_verified": 6
+    },
+    {
+      "case_id": "toric_d5",
+      "label": "Toric d=5",
+      "code_id": "toric:d=5",
+      "paper_instance": null,
+      "n": 50,
+      "k": 2,
+      "exact_dx": 5,
+      "exact_dz": 5,
+      "exact_distance": 5,
+      "random_window": {
+        "seeds": [
+          7,
+          11,
+          17
+        ],
+        "bounds": [
+          5,
+          5,
+          5
+        ],
+        "best_bound": 5,
+        "exact_hits": 3,
+        "seed_count": 3,
+        "wall_times_s": [
+          0.010212292079813778,
+          0.010151708032935858,
+          0.010566291981376708
+        ],
+        "wall_median_s": 0.010212292079813778,
+        "witnesses_verified": 3
+      },
+      "highs": {
+        "status": "completed",
+        "bound_type": "exact",
+        "weight": 5,
+        "wall_s": 1.7431603750446811,
+        "witnesses_verified": 1
+      },
+      "stim_graphlike": {
+        "status": "ok",
+        "dx": 5,
+        "dz": 5,
+        "distance": 5,
+        "wall_median_s": 0.0003105420619249344,
+        "max_col_weight": 2,
+        "witnesses_verified": 2
+      },
+      "tropidist_reference": {
+        "source": "qec-code/doc/distance_benchmark.md",
+        "commit": "1b33fa5607d816eb11a340793e6b493adbdc0ffd",
+        "mode": "pinned_reference_baseline",
+        "dx": 5,
+        "dz": 5,
+        "distance": 5,
+        "wall_median_s": 0.183
+      },
+      "witnesses_verified": 6
+    },
+    {
+      "case_id": "toric_d9",
+      "label": "Toric d=9",
+      "code_id": "toric:d=9",
+      "paper_instance": null,
+      "n": 162,
+      "k": 2,
+      "exact_dx": 9,
+      "exact_dz": 9,
+      "exact_distance": 9,
+      "random_window": {
+        "seeds": [
+          7,
+          11,
+          17
+        ],
+        "bounds": [
+          9,
+          9,
+          9
+        ],
+        "best_bound": 9,
+        "exact_hits": 3,
+        "seed_count": 3,
+        "wall_times_s": [
+          0.06516404100693762,
+          0.06480845797341317,
+          0.0654285829514265
+        ],
+        "wall_median_s": 0.06516404100693762,
+        "witnesses_verified": 3
+      },
+      "highs": {
+        "status": "completed",
+        "bound_type": "exact",
+        "weight": 9,
+        "wall_s": 14.209366417024285,
+        "witnesses_verified": 1
+      },
+      "stim_graphlike": {
+        "status": "ok",
+        "dx": 9,
+        "dz": 9,
+        "distance": 9,
+        "wall_median_s": 0.0032670419896021485,
+        "max_col_weight": 2,
+        "witnesses_verified": 2
+      },
+      "tropidist_reference": {
+        "source": "qec-code/doc/distance_benchmark.md",
+        "commit": "1b33fa5607d816eb11a340793e6b493adbdc0ffd",
+        "mode": "pinned_reference_baseline",
+        "dx": 9,
+        "dz": 9,
+        "distance": 9,
+        "wall_median_s": 0.207
+      },
+      "witnesses_verified": 6
+    },
+    {
+      "case_id": "color_d5",
+      "label": "6.6.6 color d=5",
+      "code_id": "color_666:d=5",
+      "paper_instance": null,
+      "n": 19,
+      "k": 1,
+      "exact_dx": 5,
+      "exact_dz": 5,
+      "exact_distance": 5,
+      "random_window": {
+        "seeds": [
+          7,
+          11,
+          17
+        ],
+        "bounds": [
+          5,
+          5,
+          5
+        ],
+        "best_bound": 5,
+        "exact_hits": 3,
+        "seed_count": 3,
+        "wall_times_s": [
+          0.004096625023521483,
+          0.004122709040530026,
+          0.004072458948940039
+        ],
+        "wall_median_s": 0.004096625023521483,
+        "witnesses_verified": 3
+      },
+      "highs": {
+        "status": "completed",
+        "bound_type": "exact",
+        "weight": 5,
+        "wall_s": 0.20587545807939023,
+        "witnesses_verified": 1
+      },
+      "stim_graphlike": {
+        "status": "not_applicable_non_graphlike",
+        "dx": null,
+        "dz": null,
+        "distance": null,
+        "wall_median_s": null,
+        "max_col_weight": 3,
+        "witnesses_verified": 0
+      },
+      "tropidist_reference": {
+        "source": "qec-code/doc/distance_benchmark.md",
+        "commit": "1b33fa5607d816eb11a340793e6b493adbdc0ffd",
+        "mode": "pinned_reference_baseline",
+        "dx": 5,
+        "dz": 5,
+        "distance": 5,
+        "wall_median_s": 0.181
+      },
+      "witnesses_verified": 4
+    },
+    {
+      "case_id": "color_d9",
+      "label": "6.6.6 color d=9",
+      "code_id": "color_666:d=9",
+      "paper_instance": null,
+      "n": 61,
+      "k": 1,
+      "exact_dx": 9,
+      "exact_dz": 9,
+      "exact_distance": 9,
+      "random_window": {
+        "seeds": [
+          7,
+          11,
+          17
+        ],
+        "bounds": [
+          9,
+          9,
+          9
+        ],
+        "best_bound": 9,
+        "exact_hits": 3,
+        "seed_count": 3,
+        "wall_times_s": [
+          0.012982250074855983,
+          0.012942958972416818,
+          0.012994792079553008
+        ],
+        "wall_median_s": 0.012982250074855983,
+        "witnesses_verified": 3
+      },
+      "highs": {
+        "status": "completed",
+        "bound_type": "exact",
+        "weight": 9,
+        "wall_s": 8.883499875082634,
+        "witnesses_verified": 1
+      },
+      "stim_graphlike": {
+        "status": "not_applicable_non_graphlike",
+        "dx": null,
+        "dz": null,
+        "distance": null,
+        "wall_median_s": null,
+        "max_col_weight": 3,
+        "witnesses_verified": 0
+      },
+      "tropidist_reference": {
+        "source": "qec-code/doc/distance_benchmark.md",
+        "commit": "1b33fa5607d816eb11a340793e6b493adbdc0ffd",
+        "mode": "pinned_reference_baseline",
+        "dx": 9,
+        "dz": 9,
+        "distance": 9,
+        "wall_median_s": 0.189
+      },
+      "witnesses_verified": 4
+    },
+    {
+      "case_id": "bb72",
+      "label": "BB72",
+      "code_id": "bb72",
+      "paper_instance": "bb72",
+      "n": 72,
+      "k": 12,
+      "exact_dx": 6,
+      "exact_dz": 6,
+      "exact_distance": 6,
+      "random_window": {
+        "seeds": [
+          7,
+          11,
+          17
+        ],
+        "bounds": [
+          6,
+          6,
+          6
+        ],
+        "best_bound": 6,
+        "exact_hits": 3,
+        "seed_count": 3,
+        "wall_times_s": [
+          0.019658292061649263,
+          0.019223624956794083,
+          0.019304749905131757
+        ],
+        "wall_median_s": 0.019304749905131757,
+        "witnesses_verified": 3
+      },
+      "highs": {
+        "status": "timeout",
+        "bound_type": "upper",
+        "weight": 6,
+        "wall_s": 30.01210012496449,
+        "witnesses_verified": 1
+      },
+      "stim_graphlike": {
+        "status": "not_applicable_non_graphlike",
+        "dx": null,
+        "dz": null,
+        "distance": null,
+        "wall_median_s": null,
+        "max_col_weight": 3,
+        "witnesses_verified": 0
+      },
+      "tropidist_reference": {
+        "source": "qec-code/doc/distance_benchmark.md",
+        "commit": "1b33fa5607d816eb11a340793e6b493adbdc0ffd",
+        "mode": "pinned_reference_baseline",
+        "dx": 6,
+        "dz": 6,
+        "distance": 6,
+        "wall_median_s": 0.198
+      },
+      "witnesses_verified": 4
+    },
+    {
+      "case_id": "bb90",
+      "label": "BB90",
+      "code_id": "bb:lx=15,ly=3,a=9:0|0:1|0:2,b=0:0|2:0|7:0",
+      "paper_instance": "bb90",
+      "n": 90,
+      "k": 8,
+      "exact_dx": 10,
+      "exact_dz": 10,
+      "exact_distance": 10,
+      "random_window": {
+        "seeds": [
+          7,
+          11,
+          17
+        ],
+        "bounds": [
+          10,
+          10,
+          10
+        ],
+        "best_bound": 10,
+        "exact_hits": 3,
+        "seed_count": 3,
+        "wall_times_s": [
+          0.03136699995957315,
+          0.031576958019286394,
+          0.030893292045220733
+        ],
+        "wall_median_s": 0.03136699995957315,
+        "witnesses_verified": 3
+      },
+      "highs": {
+        "status": "timeout",
+        "bound_type": "upper",
+        "weight": 10,
+        "wall_s": 30.015686957980506,
+        "witnesses_verified": 1
+      },
+      "stim_graphlike": {
+        "status": "not_applicable_non_graphlike",
+        "dx": null,
+        "dz": null,
+        "distance": null,
+        "wall_median_s": null,
+        "max_col_weight": 3,
+        "witnesses_verified": 0
+      },
+      "tropidist_reference": {
+        "source": "qec-code/doc/distance_benchmark.md",
+        "commit": "1b33fa5607d816eb11a340793e6b493adbdc0ffd",
+        "mode": "pinned_reference_baseline",
+        "dx": 10,
+        "dz": 10,
+        "distance": 10,
+        "wall_median_s": 0.2
+      },
+      "witnesses_verified": 4
+    },
+    {
+      "case_id": "bb108",
+      "label": "BB108",
+      "code_id": "bb:lx=9,ly=6,a=3:0|0:1|0:2,b=0:3|1:0|2:0",
+      "paper_instance": "bb108",
+      "n": 108,
+      "k": 8,
+      "exact_dx": 10,
+      "exact_dz": 10,
+      "exact_distance": 10,
+      "random_window": {
+        "seeds": [
+          7,
+          11,
+          17
+        ],
+        "bounds": [
+          10,
+          10,
+          10
+        ],
+        "best_bound": 10,
+        "exact_hits": 3,
+        "seed_count": 3,
+        "wall_times_s": [
+          0.040711541078053415,
+          0.041364500066265464,
+          0.04136133391875774
+        ],
+        "wall_median_s": 0.04136133391875774,
+        "witnesses_verified": 3
+      },
+      "highs": {
+        "status": "timeout",
+        "bound_type": "upper",
+        "weight": 12,
+        "wall_s": 30.03963625000324,
+        "witnesses_verified": 1
+      },
+      "stim_graphlike": {
+        "status": "not_applicable_non_graphlike",
+        "dx": null,
+        "dz": null,
+        "distance": null,
+        "wall_median_s": null,
+        "max_col_weight": 3,
+        "witnesses_verified": 0
+      },
+      "tropidist_reference": {
+        "source": "qec-code/doc/distance_benchmark.md",
+        "commit": "1b33fa5607d816eb11a340793e6b493adbdc0ffd",
+        "mode": "pinned_reference_baseline",
+        "dx": 10,
+        "dz": 10,
+        "distance": 10,
+        "wall_median_s": 0.213
+      },
+      "witnesses_verified": 4
+    },
+    {
+      "case_id": "bb144",
+      "label": "BB144 (gross)",
+      "code_id": "bb:lx=12,ly=6,a=3:0|0:1|0:2,b=0:3|1:0|2:0",
+      "paper_instance": "gross",
+      "n": 144,
+      "k": 12,
+      "exact_dx": 12,
+      "exact_dz": 12,
+      "exact_distance": 12,
+      "random_window": {
+        "seeds": [
+          7,
+          11,
+          17
+        ],
+        "bounds": [
+          12,
+          12,
+          12
+        ],
+        "best_bound": 12,
+        "exact_hits": 3,
+        "seed_count": 3,
+        "wall_times_s": [
+          0.07729029096662998,
+          0.07536075008101761,
+          0.07503091706894338
+        ],
+        "wall_median_s": 0.07536075008101761,
+        "witnesses_verified": 3
+      },
+      "highs": {
+        "status": "timeout",
+        "bound_type": "upper",
+        "weight": 12,
+        "wall_s": 30.048582416027784,
+        "witnesses_verified": 1
+      },
+      "stim_graphlike": {
+        "status": "not_applicable_non_graphlike",
+        "dx": null,
+        "dz": null,
+        "distance": null,
+        "wall_median_s": null,
+        "max_col_weight": 3,
+        "witnesses_verified": 0
+      },
+      "tropidist_reference": {
+        "source": "qec-code/doc/distance_benchmark.md",
+        "commit": "1b33fa5607d816eb11a340793e6b493adbdc0ffd",
+        "mode": "pinned_reference_baseline",
+        "dx": 12,
+        "dz": 12,
+        "distance": 12,
+        "wall_median_s": 0.252
+      },
+      "witnesses_verified": 4
+    },
+    {
+      "case_id": "bb288",
+      "label": "BB288 (two-gross)",
+      "code_id": "bb:lx=12,ly=12,a=3:0|0:2|0:7,b=0:3|1:0|2:0",
+      "paper_instance": "bb288",
+      "n": 288,
+      "k": 12,
+      "exact_dx": 18,
+      "exact_dz": 18,
+      "exact_distance": 18,
+      "random_window": {
+        "seeds": [
+          7,
+          11,
+          17
+        ],
+        "bounds": [
+          18,
+          18,
+          18
+        ],
+        "best_bound": 18,
+        "exact_hits": 3,
+        "seed_count": 3,
+        "wall_times_s": [
+          0.3726846659556031,
+          0.3719455829123035,
+          0.37164520798251033
+        ],
+        "wall_median_s": 0.3719455829123035,
+        "witnesses_verified": 3
+      },
+      "highs": {
+        "status": "timeout",
+        "bound_type": "upper",
+        "weight": 18,
+        "wall_s": 30.462499957997352,
+        "witnesses_verified": 1
+      },
+      "stim_graphlike": {
+        "status": "not_applicable_non_graphlike",
+        "dx": null,
+        "dz": null,
+        "distance": null,
+        "wall_median_s": null,
+        "max_col_weight": 3,
+        "witnesses_verified": 0
+      },
+      "tropidist_reference": {
+        "source": "qec-code/doc/distance_benchmark.md",
+        "commit": "1b33fa5607d816eb11a340793e6b493adbdc0ffd",
+        "mode": "pinned_reference_baseline",
+        "dx": 18,
+        "dz": 18,
+        "distance": 18,
+        "wall_median_s": 1.909
+      },
+      "witnesses_verified": 4
+    }
+  ]
+}

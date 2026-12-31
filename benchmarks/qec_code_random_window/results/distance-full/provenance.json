@@ -1,0 +1,322 @@
+{
+  "schema_version": 1,
+  "family_id": "qec-code-random-window",
+  "site_evidence_item": {
+    "id": "qec-code-distance-full",
+    "title": "CSS code-distance benchmark (full): qec-code vs Stim & pinned tropidist",
+    "status": "existing",
+    "tier": "full",
+    "artifacts": [
+      {
+        "path": "benchmarks/qec_code_random_window/results/distance-full/results.csv",
+        "kind": "csv",
+        "checked": true
+      },
+      {
+        "path": "benchmarks/qec_code_random_window/results/distance-full/summary.json",
+        "kind": "summary",
+        "checked": true
+      },
+      {
+        "path": "benchmarks/qec_code_random_window/results/distance-full/code_distance_benchmark.png",
+        "kind": "image",
+        "checked": true
+      },
+      {
+        "path": "benchmarks/qec_code_random_window/results/distance-full/summary.md",
+        "kind": "report",
+        "checked": true
+      }
+    ],
+    "commands": [
+      "cargo build --locked --release -p qec-code --features cli,distance-ilp-highs",
+      "python3 -m benchmarks.qec_code_random_window.distance_track run --tier full --out benchmarks/qec_code_random_window/results/distance-full"
+    ],
+    "provenance": {
+      "schema_version": 1,
+      "artifact_date": {
+        "status": "recorded",
+        "value": "2026-12-31T02:55:07Z"
+      },
+      "source_commit": {
+        "status": "recorded",
+        "value": "feb53f60c4289ca92cd4324a86a76cd1dbee31fb"
+      },
+      "commands": {
+        "status": "recorded",
+        "value": [
+          "cargo build --locked --release -p qec-code --features cli,distance-ilp-highs",
+          "python3 -m benchmarks.qec_code_random_window.distance_track run --tier full --out benchmarks/qec_code_random_window/results/distance-full"
+        ]
+      },
+      "os": {
+        "status": "recorded",
+        "value": "macOS 27.3.1 (build 26C91)"
+      },
+      "cpu_model": {
+        "status": "recorded",
+        "value": "Apple M4"
+      },
+      "rust_version": {
+        "status": "recorded",
+        "value": "rustc 1.93.1 (01f6ddf75 2026-02-11) (Homebrew)"
+      },
+      "python_version": {
+        "status": "recorded",
+        "value": "Python 3.14.7"
+      },
+      "dependency_versions": {
+        "status": "recorded",
+        "value": {
+          "qec-code": "0.4.1",
+          "qec-ilp-core": "0.4.1",
+          "stim": "1.15.0",
+          "numpy": "2.4.2",
+          "matplotlib": "3.10.8",
+          "cargo": "cargo 1.93.1 (Homebrew)"
+        }
+      },
+      "external_repository_commits": {
+        "status": "recorded",
+        "value": [
+          {
+            "repository": "https://github.com/Fanerst/tropidist",
+            "commit": "1b33fa5607d816eb11a340793e6b493adbdc0ffd",
+            "role": "pinned_reference_baseline",
+            "source_doc": "qec-code/doc/distance_benchmark.md",
+            "note": "Pinned reference baseline recorded on Apple M4 (macOS 27.0.1, 2026-12-03) from Fanerst/tropidist commit 1b33fa5607d816eb11a340793e6b493adbdc0ffd; not re-executed live in this run."
+          }
+        ]
+      },
+      "seed_policy": {
+        "status": "recorded",
+        "value": {
+          "random_window_seeds": [
+            7,
+            11,
+            17
+          ],
+          "iterations": 500,
+          "restarts": 1,
+          "target_weight": null,
+          "highs_threads": 1,
+          "highs_mip_gap": 0,
+          "stim_warmup_pairs": 1,
+          "stim_timed_pairs": 3
+        }
+      },
+      "build_profile": {
+        "status": "recorded",
+        "value": {
+          "profile": "release",
+          "binary": "target/release/qec-code",
+          "features": [
+            "cli",
+            "distance-ilp-highs"
+          ],
+          "build_command": "cargo build --locked --release -p qec-code --features cli,distance-ilp-highs"
+        }
+      },
+      "shots_or_error_budget": {
+        "status": "recorded",
+        "value": {
+          "tier": "full",
+          "cases": [
+            "steane",
+            "surface_d5",
+            "surface_d9",
+            "toric_d5",
+            "toric_d9",
+            "color_d5",
+            "color_d9",
+            "bb72",
+            "bb90",
+            "bb108",
+            "bb144",
+            "bb288"
+          ],
+          "random_window_iterations": 500,
+          "random_window_restarts": 1,
+          "random_window_seeds": [
+            7,
+            11,
+            17
+          ],
+          "highs_time_limit_seconds": 30
+        }
+      },
+      "artifact_hashes": {
+        "status": "recorded",
+        "value": {
+          "benchmarks/qec_code_random_window/results/distance-full/results.csv": {
+            "sha256": "9459f30d28e175ae58b07174a47c6816650ea603a650af572718c8cdac82f34b"
+          },
+          "benchmarks/qec_code_random_window/results/distance-full/summary.json": {
+            "sha256": "305b0e7809778945f53e7808658d37228b2a742e4fa0f280878a2fbd3d73b0a2"
+          },
+          "benchmarks/qec_code_random_window/results/distance-full/code_distance_benchmark.png": {
+            "sha256": "b1c9325a4bf3e5f76c77f358e14daddacd1b658867fe76bce3eb2bef6140eda2"
+          },
+          "benchmarks/qec_code_random_window/results/distance-full/summary.md": {
+            "sha256": "da84f9e6aebac15f7c79b99b117004a8ad029c0c56c9b7ef83f18c50af9ad7a0"
+          }
+        }
+      }
+    },
+    "provenance_requirements": [
+      "OS",
+      "CPU model",
+      "Rust version",
+      "Python version",
+      "dependency versions",
+      "external repository commits",
+      "command line",
+      "seeds",
+      "build profile",
+      "shots or error budgets",
+      "date"
+    ],
+    "provenance_sources": [
+      "qec-code/doc/distance_benchmark.md",
+      "benchmarks/qec_code_random_window/README.md",
+      "benchmarks/qec_code_random_window/results/distance-full/provenance.json"
+    ],
+    "claims_limit": "Checked code-distance artifacts document live qec-code random-window and HiGHS ILP runs plus live Stim shortest_graphlike_error on graphlike CSS codes in the recorded environment; tropidist timings are a pinned reference baseline from commit 1b33fa56.",
+    "caveats": [
+      "HiGHS ILP runs single-threaded with a fixed wall-clock limit; large BB codes may terminate at the limit with a feasible upper-bound witness.",
+      "Stim shortest_graphlike_error applies only to graphlike CSS codes (column weight <= 2: rotated surface and toric codes).",
+      "Pinned tropidist timings from qec-code/doc/distance_benchmark.md (1b33fa56) are reference baselines and were not re-executed live."
+    ]
+  },
+  "provenance": {
+    "schema_version": 1,
+    "artifact_date": {
+      "status": "recorded",
+      "value": "2026-12-31T02:55:07Z"
+    },
+    "source_commit": {
+      "status": "recorded",
+      "value": "feb53f60c4289ca92cd4324a86a76cd1dbee31fb"
+    },
+    "commands": {
+      "status": "recorded",
+      "value": [
+        "cargo build --locked --release -p qec-code --features cli,distance-ilp-highs",
+        "python3 -m benchmarks.qec_code_random_window.distance_track run --tier full --out benchmarks/qec_code_random_window/results/distance-full"
+      ]
+    },
+    "os": {
+      "status": "recorded",
+      "value": "macOS 27.3.1 (build 26C91)"
+    },
+    "cpu_model": {
+      "status": "recorded",
+      "value": "Apple M4"
+    },
+    "rust_version": {
+      "status": "recorded",
+      "value": "rustc 1.93.1 (01f6ddf75 2026-02-11) (Homebrew)"
+    },
+    "python_version": {
+      "status": "recorded",
+      "value": "Python 3.14.7"
+    },
+    "dependency_versions": {
+      "status": "recorded",
+      "value": {
+        "qec-code": "0.4.1",
+        "qec-ilp-core": "0.4.1",
+        "stim": "1.15.0",
+        "numpy": "2.4.2",
+        "matplotlib": "3.10.8",
+        "cargo": "cargo 1.93.1 (Homebrew)"
+      }
+    },
+    "external_repository_commits": {
+      "status": "recorded",
+      "value": [
+        {
+          "repository": "https://github.com/Fanerst/tropidist",
+          "commit": "1b33fa5607d816eb11a340793e6b493adbdc0ffd",
+          "role": "pinned_reference_baseline",
+          "source_doc": "qec-code/doc/distance_benchmark.md",
+          "note": "Pinned reference baseline recorded on Apple M4 (macOS 27.0.1, 2026-12-03) from Fanerst/tropidist commit 1b33fa5607d816eb11a340793e6b493adbdc0ffd; not re-executed live in this run."
+        }
+      ]
+    },
+    "seed_policy": {
+      "status": "recorded",
+      "value": {
+        "random_window_seeds": [
+          7,
+          11,
+          17
+        ],
+        "iterations": 500,
+        "restarts": 1,
+        "target_weight": null,
+        "highs_threads": 1,
+        "highs_mip_gap": 0,
+        "stim_warmup_pairs": 1,
+        "stim_timed_pairs": 3
+      }
+    },
+    "build_profile": {
+      "status": "recorded",
+      "value": {
+        "profile": "release",
+        "binary": "target/release/qec-code",
+        "features": [
+          "cli",
+          "distance-ilp-highs"
+        ],
+        "build_command": "cargo build --locked --release -p qec-code --features cli,distance-ilp-highs"
+      }
+    },
+    "shots_or_error_budget": {
+      "status": "recorded",
+      "value": {
+        "tier": "full",
+        "cases": [
+          "steane",
+          "surface_d5",
+          "surface_d9",
+          "toric_d5",
+          "toric_d9",
+          "color_d5",
+          "color_d9",
+          "bb72",
+          "bb90",
+          "bb108",
+          "bb144",
+          "bb288"
+        ],
+        "random_window_iterations": 500,
+        "random_window_restarts": 1,
+        "random_window_seeds": [
+          7,
+          11,
+          17
+        ],
+        "highs_time_limit_seconds": 30
+      }
+    },
+    "artifact_hashes": {
+      "status": "recorded",
+      "value": {
+        "benchmarks/qec_code_random_window/results/distance-full/results.csv": {
+          "sha256": "9459f30d28e175ae58b07174a47c6816650ea603a650af572718c8cdac82f34b"
+        },
+        "benchmarks/qec_code_random_window/results/distance-full/summary.json": {
+          "sha256": "305b0e7809778945f53e7808658d37228b2a742e4fa0f280878a2fbd3d73b0a2"
+        },
+        "benchmarks/qec_code_random_window/results/distance-full/code_distance_benchmark.png": {
+          "sha256": "b1c9325a4bf3e5f76c77f358e14daddacd1b658867fe76bce3eb2bef6140eda2"
+        },
+        "benchmarks/qec_code_random_window/results/distance-full/summary.md": {
+          "sha256": "da84f9e6aebac15f7c79b99b117004a8ad029c0c56c9b7ef83f18c50af9ad7a0"
+        }
+      }
+    }
+  }
+}
