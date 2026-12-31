@@ -1,0 +1,304 @@
+{
+  "schema_version": 1,
+  "family_id": "rsinter-vs-sinter",
+  "site_evidence_item": {
+    "id": "rsinter-vs-sinter-full",
+    "title": "End-to-end multi-core rsinter vs. Python Sinter sweep (full)",
+    "status": "existing",
+    "tier": "full",
+    "artifacts": [
+      {
+        "path": "benchmarks/rsinter_vs_sinter/results/full/results.csv",
+        "kind": "csv",
+        "checked": true
+      },
+      {
+        "path": "benchmarks/rsinter_vs_sinter/results/full/summary.json",
+        "kind": "summary",
+        "checked": true
+      },
+      {
+        "path": "benchmarks/rsinter_vs_sinter/results/full/rsinter_vs_sinter.png",
+        "kind": "image",
+        "checked": true
+      },
+      {
+        "path": "benchmarks/rsinter_vs_sinter/results/full/summary.md",
+        "kind": "report",
+        "checked": true
+      }
+    ],
+    "commands": [
+      "python3 -m benchmarks.rsinter_vs_sinter.run --tier full --out benchmarks/rsinter_vs_sinter/results/full"
+    ],
+    "provenance": {
+      "schema_version": 1,
+      "artifact_date": {
+        "status": "recorded",
+        "value": "2026-12-31T02:55:14Z"
+      },
+      "source_commit": {
+        "status": "recorded",
+        "value": "feb53f60c4289ca92cd4324a86a76cd1dbee31fb"
+      },
+      "commands": {
+        "status": "recorded",
+        "value": [
+          "python3 -m benchmarks.rsinter_vs_sinter.run --tier full --out benchmarks/rsinter_vs_sinter/results/full"
+        ]
+      },
+      "os": {
+        "status": "recorded",
+        "value": "macOS 27.3.1 (build 26C91)"
+      },
+      "cpu_model": {
+        "status": "recorded",
+        "value": "Apple M4"
+      },
+      "rust_version": {
+        "status": "recorded",
+        "value": "rustc 1.93.1 (01f6ddf75 2026-02-11) (Homebrew)"
+      },
+      "python_version": {
+        "status": "recorded",
+        "value": "Python 3.14.7"
+      },
+      "dependency_versions": {
+        "status": "recorded",
+        "value": {
+          "stim": "1.15.0",
+          "sinter": "1.16.0",
+          "pymatching": "2.4.0",
+          "numpy": "2.6.0",
+          "matplotlib": "3.11.2",
+          "rstim": "0.4.1",
+          "rmatching": "0.4.1",
+          "rsinter": "0.4.1",
+          "cargo": "cargo 1.93.1 (Homebrew)"
+        }
+      },
+      "external_repository_commits": {
+        "status": "recorded",
+        "value": []
+      },
+      "seed_policy": {
+        "status": "recorded",
+        "value": {
+          "policy": "independent_os_entropy_per_worker",
+          "rsinter": "StdRng::from_entropy() per Rayon task",
+          "sinter": "Stim default OS-entropy seeding per multiprocessing worker",
+          "validation": "two-sided Fisher exact test per circuit (alpha=0.01)"
+        }
+      },
+      "build_profile": {
+        "status": "recorded",
+        "value": {
+          "profile": "release",
+          "features": [
+            "rmatching-runner"
+          ],
+          "rsinter_binary": "target/release/rsinter"
+        }
+      },
+      "shots_or_error_budget": {
+        "status": "recorded",
+        "value": {
+          "tier": "full",
+          "shots_per_task": 100000,
+          "num_tasks": 8,
+          "total_shots_per_sweep": 800000,
+          "worker_counts": [
+            1,
+            4,
+            8
+          ],
+          "start_batch_size": 1024,
+          "max_batch_size": 8192,
+          "distances": [
+            5,
+            9
+          ],
+          "p_values": [
+            0.002,
+            0.003,
+            0.005,
+            0.007
+          ],
+          "fixture_sha256": {
+            "benchmarks/rsinter_vs_sinter/fixtures/surface_d5_r5_p0.002.stim": "16bc3e6332bbf4597034b9a9e5e6583320933ccc351ec2ee40830012c0365c27",
+            "benchmarks/rsinter_vs_sinter/fixtures/surface_d5_r5_p0.003.stim": "e3f3e63d543db678387d8e5de782eaf18cf8844f456f550035dedc56e9e1d06e",
+            "benchmarks/rsinter_vs_sinter/fixtures/surface_d5_r5_p0.005.stim": "205562fcd5bdf9de9ec513fd72742c132deb624011b0daf6cd28053ad147a381",
+            "benchmarks/rsinter_vs_sinter/fixtures/surface_d5_r5_p0.007.stim": "efe2879c56a12374a73698bb9b42e4cf0e9aab31326fd48cee118327f98cd24c",
+            "benchmarks/rsinter_vs_sinter/fixtures/surface_d9_r9_p0.002.stim": "816689efb4fbef3e511a90b459c55beb501ae993b218b16abc9c9731db48908a",
+            "benchmarks/rsinter_vs_sinter/fixtures/surface_d9_r9_p0.003.stim": "8f9bddcb2bbf8aa87cd5a6583816b15d7919d620822daedcf597a8a6796486a6",
+            "benchmarks/rsinter_vs_sinter/fixtures/surface_d9_r9_p0.005.stim": "ce22ed974499c311f9859f188de0896af5228cda3c5ebe62fb7864fbd1a3ee38",
+            "benchmarks/rsinter_vs_sinter/fixtures/surface_d9_r9_p0.007.stim": "5d76af39a3b41a47e51a72385c57922f3a187459a57b96214eba49bf9f7c2fb7"
+          }
+        }
+      },
+      "artifact_hashes": {
+        "status": "recorded",
+        "value": {
+          "benchmarks/rsinter_vs_sinter/results/full/results.csv": {
+            "sha256": "8bf79e1104bb9cf1391c52c5c4f4063ee46ae431b5441001cdd6d5da064b8f06"
+          },
+          "benchmarks/rsinter_vs_sinter/results/full/summary.json": {
+            "sha256": "cb1175f47e3a54b7bc791e11e3d64fec1a98f7f5bd841e9276563950f4c765a8"
+          },
+          "benchmarks/rsinter_vs_sinter/results/full/rsinter_vs_sinter.png": {
+            "sha256": "ea1815cfa99bb5bdee49444fd054b4bd243a552c3fbfaf79a14bec87bdaa2556"
+          },
+          "benchmarks/rsinter_vs_sinter/results/full/summary.md": {
+            "sha256": "eea909ac60632e44795ecf43ca0c195f70339ae0e2b04db0808c5b1cca961302"
+          }
+        }
+      }
+    },
+    "provenance_requirements": [
+      "OS",
+      "CPU model",
+      "Rust version",
+      "Python version",
+      "dependency versions",
+      "external repository commits",
+      "command line",
+      "seeds",
+      "build profile",
+      "shots or error budgets",
+      "date"
+    ],
+    "provenance_sources": [
+      "benchmarks/rsinter_vs_sinter/README.md",
+      "benchmarks/rsinter_vs_sinter/results/full/provenance.json"
+    ],
+    "claims_limit": "Checked end-to-end sweep artifacts compare release rsinter (rstim + rmatching) against Python Sinter (stim + pymatching) on identical pinned rotated surface-code memory-X circuits in the recorded environment only.",
+    "caveats": [
+      "rsinter parallelizes across tasks via Rayon threads in one process; Sinter distributes batches across multiprocessing worker subprocesses.",
+      "External /usr/bin/time -l peak RSS captures full single-process memory for rsinter and parent-process lower-bound RSS for Sinter.",
+      "Logical error rates are verified per circuit with two-sided Fisher exact tests (alpha=0.01)."
+    ]
+  },
+  "provenance": {
+    "schema_version": 1,
+    "artifact_date": {
+      "status": "recorded",
+      "value": "2026-12-31T02:55:14Z"
+    },
+    "source_commit": {
+      "status": "recorded",
+      "value": "feb53f60c4289ca92cd4324a86a76cd1dbee31fb"
+    },
+    "commands": {
+      "status": "recorded",
+      "value": [
+        "python3 -m benchmarks.rsinter_vs_sinter.run --tier full --out benchmarks/rsinter_vs_sinter/results/full"
+      ]
+    },
+    "os": {
+      "status": "recorded",
+      "value": "macOS 27.3.1 (build 26C91)"
+    },
+    "cpu_model": {
+      "status": "recorded",
+      "value": "Apple M4"
+    },
+    "rust_version": {
+      "status": "recorded",
+      "value": "rustc 1.93.1 (01f6ddf75 2026-02-11) (Homebrew)"
+    },
+    "python_version": {
+      "status": "recorded",
+      "value": "Python 3.14.7"
+    },
+    "dependency_versions": {
+      "status": "recorded",
+      "value": {
+        "stim": "1.15.0",
+        "sinter": "1.16.0",
+        "pymatching": "2.4.0",
+        "numpy": "2.6.0",
+        "matplotlib": "3.11.2",
+        "rstim": "0.4.1",
+        "rmatching": "0.4.1",
+        "rsinter": "0.4.1",
+        "cargo": "cargo 1.93.1 (Homebrew)"
+      }
+    },
+    "external_repository_commits": {
+      "status": "recorded",
+      "value": []
+    },
+    "seed_policy": {
+      "status": "recorded",
+      "value": {
+        "policy": "independent_os_entropy_per_worker",
+        "rsinter": "StdRng::from_entropy() per Rayon task",
+        "sinter": "Stim default OS-entropy seeding per multiprocessing worker",
+        "validation": "two-sided Fisher exact test per circuit (alpha=0.01)"
+      }
+    },
+    "build_profile": {
+      "status": "recorded",
+      "value": {
+        "profile": "release",
+        "features": [
+          "rmatching-runner"
+        ],
+        "rsinter_binary": "target/release/rsinter"
+      }
+    },
+    "shots_or_error_budget": {
+      "status": "recorded",
+      "value": {
+        "tier": "full",
+        "shots_per_task": 100000,
+        "num_tasks": 8,
+        "total_shots_per_sweep": 800000,
+        "worker_counts": [
+          1,
+          4,
+          8
+        ],
+        "start_batch_size": 1024,
+        "max_batch_size": 8192,
+        "distances": [
+          5,
+          9
+        ],
+        "p_values": [
+          0.002,
+          0.003,
+          0.005,
+          0.007
+        ],
+        "fixture_sha256": {
+          "benchmarks/rsinter_vs_sinter/fixtures/surface_d5_r5_p0.002.stim": "16bc3e6332bbf4597034b9a9e5e6583320933ccc351ec2ee40830012c0365c27",
+          "benchmarks/rsinter_vs_sinter/fixtures/surface_d5_r5_p0.003.stim": "e3f3e63d543db678387d8e5de782eaf18cf8844f456f550035dedc56e9e1d06e",
+          "benchmarks/rsinter_vs_sinter/fixtures/surface_d5_r5_p0.005.stim": "205562fcd5bdf9de9ec513fd72742c132deb624011b0daf6cd28053ad147a381",
+          "benchmarks/rsinter_vs_sinter/fixtures/surface_d5_r5_p0.007.stim": "efe2879c56a12374a73698bb9b42e4cf0e9aab31326fd48cee118327f98cd24c",
+          "benchmarks/rsinter_vs_sinter/fixtures/surface_d9_r9_p0.002.stim": "816689efb4fbef3e511a90b459c55beb501ae993b218b16abc9c9731db48908a",
+          "benchmarks/rsinter_vs_sinter/fixtures/surface_d9_r9_p0.003.stim": "8f9bddcb2bbf8aa87cd5a6583816b15d7919d620822daedcf597a8a6796486a6",
+          "benchmarks/rsinter_vs_sinter/fixtures/surface_d9_r9_p0.005.stim": "ce22ed974499c311f9859f188de0896af5228cda3c5ebe62fb7864fbd1a3ee38",
+          "benchmarks/rsinter_vs_sinter/fixtures/surface_d9_r9_p0.007.stim": "5d76af39a3b41a47e51a72385c57922f3a187459a57b96214eba49bf9f7c2fb7"
+        }
+      }
+    },
+    "artifact_hashes": {
+      "status": "recorded",
+      "value": {
+        "benchmarks/rsinter_vs_sinter/results/full/results.csv": {
+          "sha256": "8bf79e1104bb9cf1391c52c5c4f4063ee46ae431b5441001cdd6d5da064b8f06"
+        },
+        "benchmarks/rsinter_vs_sinter/results/full/summary.json": {
+          "sha256": "cb1175f47e3a54b7bc791e11e3d64fec1a98f7f5bd841e9276563950f4c765a8"
+        },
+        "benchmarks/rsinter_vs_sinter/results/full/rsinter_vs_sinter.png": {
+          "sha256": "ea1815cfa99bb5bdee49444fd054b4bd243a552c3fbfaf79a14bec87bdaa2556"
+        },
+        "benchmarks/rsinter_vs_sinter/results/full/summary.md": {
+          "sha256": "eea909ac60632e44795ecf43ca0c195f70339ae0e2b04db0808c5b1cca961302"
+        }
+      }
+    }
+  }
+}

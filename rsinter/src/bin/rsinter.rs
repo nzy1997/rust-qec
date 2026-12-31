@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::fs::File;
 use std::path::PathBuf;
 
@@ -22,7 +23,13 @@ use rsinter::bench::run::{BenchRunOptions, run_rust_benchmark_with_options};
 use rsinter::bench::spec::BenchmarkSpec;
 #[cfg(feature = "plotting")]
 use rsinter::bench::surface_compare_csv::read_surface_compare_csv;
+use rsinter::collect::{CollectOptions, collect};
+use rsinter::csv_io::write_csv;
+use rsinter::decode::{Decoder, VacuousDecoder};
 use rsinter::replay::{ReplayOptions, run_replay};
+use rsinter::task::{CollectionOptions, Task};
+use rstim::error_analyzer::ErrorAnalyzer;
+use rstim::parser::parse_lines;
 
 #[derive(Parser)]
 #[command(
@@ -38,6 +45,27 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Commands {
+    /// Collect parallel sampling and decoding statistics across `.stim` circuits.
+    Collect {
+        #[arg(long = "circuits", required = true, num_args = 1..)]
+        circuits: Vec<PathBuf>,
+        #[arg(long, default_value = "rmatching")]
+        decoder: String,
+        #[arg(long, default_value_t = 1)]
+        num_workers: usize,
+        #[arg(long)]
+        max_shots: Option<u64>,
+        #[arg(long)]
+        max_errors: Option<u64>,
+        #[arg(long, default_value_t = 1024)]
+        start_batch_size: usize,
+        #[arg(long)]
+        max_batch_size: Option<usize>,
+        #[arg(long)]
+        save_resume_filepath: Option<PathBuf>,
+        #[arg(long)]
+        print_progress: bool,
+    },
     /// Plot a CSV of measured logical failures by distance and physical error rate.
     ///
     /// Requires the plotting feature.
@@ -180,6 +208,29 @@ fn main() {
 fn run() -> Result<(), String> {
     let cli = Cli::parse();
     match cli.command {
+        Commands::Collect {
+            circuits,
+            decoder,
+            num_workers,
+            max_shots,
+            max_errors,
+            start_batch_size,
+            max_batch_size,
+            save_resume_filepath,
+            print_progress,
+        } => {
+            run_collect_command(
+                circuits,
+                decoder,
+                num_workers,
+                max_shots,
+                max_errors,
+                start_batch_size,
+                max_batch_size,
+                save_resume_filepath,
+                print_progress,
+            )?;
+        }
         Commands::PlotErrorRateCsv { input, out } => {
             rsinter::plot::plot_error_rate_csv(&input, &out)?;
         }
@@ -417,6 +468,98 @@ fn run_bb_compare_plot_command(_spec: String, _input: String, _out: String) -> R
 fn ensure_parent_dir(path: &std::path::Path) -> Result<(), String> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+#[allow(clippy::too_many_arguments)]
+fn run_collect_command(
+    circuits: Vec<PathBuf>,
+    decoder_name: String,
+    num_workers: usize,
+    max_shots: Option<u64>,
+    max_errors: Option<u64>,
+    start_batch_size: usize,
+    max_batch_size: Option<usize>,
+    save_resume_filepath: Option<PathBuf>,
+    print_progress: bool,
+) -> Result<(), String> {
+    if num_workers == 0 {
+        return Err("num_workers must be >= 1".into());
+    }
+    if start_batch_size == 0 {
+        return Err("start_batch_size must be >= 1".into());
+    }
+    let mut decoders: HashMap<String, Box<dyn Decoder>> = HashMap::new();
+    match decoder_name.as_str() {
+        "vacuous" => {
+            decoders.insert("vacuous".into(), Box::new(VacuousDecoder));
+        }
+        "rmatching" => {
+            #[cfg(feature = "rmatching-runner")]
+            {
+                decoders.insert(
+                    "rmatching".into(),
+                    Box::new(rsinter::decode::RmatchingDemDecoder),
+                );
+            }
+            #[cfg(not(feature = "rmatching-runner"))]
+            {
+                return Err("decoder 'rmatching' requires Cargo feature 'rmatching-runner'".into());
+            }
+        }
+        other => {
+            return Err(format!(
+                "unsupported decoder '{other}' for rsinter collect (supported: rmatching, vacuous)"
+            ));
+        }
+    }
+
+    let mut tasks = Vec::with_capacity(circuits.len());
+    for path in circuits {
+        let text = std::fs::read_to_string(&path)
+            .map_err(|e| format!("failed to read circuit {}: {e}", path.display()))?;
+        let circuit = parse_lines(&text)
+            .map_err(|e| format!("failed to parse circuit {}: {e}", path.display()))?;
+        let dem = ErrorAnalyzer::circuit_to_dem_decomposed(&circuit)
+            .map_err(|e| format!("failed to extract DEM for {}: {e}", path.display()))?;
+        let file_name = path
+            .file_name()
+            .and_then(|s| s.to_str())
+            .unwrap_or("unknown")
+            .to_string();
+        tasks.push(Task {
+            circuit,
+            decoder: decoder_name.clone(),
+            dem,
+            metadata: serde_json::json!({"circuit": file_name}),
+            collection_options: CollectionOptions {
+                max_shots,
+                max_errors,
+                max_wall_seconds: None,
+            },
+        });
+    }
+
+    if let Some(ref out_path) = save_resume_filepath {
+        ensure_parent_dir(out_path)?;
+    }
+
+    let options = CollectOptions {
+        num_workers,
+        max_shots,
+        max_errors,
+        max_wall_seconds: None,
+        max_batch_size,
+        start_batch_size,
+        save_resume_filepath: save_resume_filepath.clone(),
+        print_progress,
+    };
+
+    let stats = collect(tasks, decoders, &options)?;
+    if save_resume_filepath.is_none() {
+        let mut stdout = std::io::stdout().lock();
+        write_csv(&stats, &mut stdout)?;
     }
     Ok(())
 }

@@ -1,0 +1,264 @@
+{
+  "schema_version": 1,
+  "tier": "full",
+  "workload": "surface_code:rotated_memory_x",
+  "num_tasks": 8,
+  "shots_per_task": 100000,
+  "total_shots_per_sweep": 800000,
+  "worker_counts": [
+    1,
+    4,
+    8
+  ],
+  "fisher_alpha": 0.01,
+  "all_ler_consistent": true,
+  "scaling": [
+    {
+      "workers": 1,
+      "rsinter": {
+        "wall_seconds": 5.457471,
+        "shots_per_second": 146588.03,
+        "peak_rss_mb": 29.344,
+        "speedup_vs_1w": 1.0,
+        "total_shots": 800000
+      },
+      "sinter": {
+        "wall_seconds": 5.735678,
+        "shots_per_second": 139477.85,
+        "peak_rss_mb": 88.094,
+        "speedup_vs_1w": 1.0,
+        "total_shots": 800000
+      },
+      "rsinter_vs_sinter_throughput_ratio": 1.051,
+      "sinter_vs_rsinter_rss_ratio": 3.0021
+    },
+    {
+      "workers": 4,
+      "rsinter": {
+        "wall_seconds": 2.635652,
+        "shots_per_second": 303530.22,
+        "peak_rss_mb": 43.391,
+        "speedup_vs_1w": 2.0706,
+        "total_shots": 800000
+      },
+      "sinter": {
+        "wall_seconds": 1.839047,
+        "shots_per_second": 435007.91,
+        "peak_rss_mb": 89.172,
+        "speedup_vs_1w": 3.1188,
+        "total_shots": 800000
+      },
+      "rsinter_vs_sinter_throughput_ratio": 0.6978,
+      "sinter_vs_rsinter_rss_ratio": 2.0551
+    },
+    {
+      "workers": 8,
+      "rsinter": {
+        "wall_seconds": 2.418573,
+        "shots_per_second": 330773.58,
+        "peak_rss_mb": 46.438,
+        "speedup_vs_1w": 2.2565,
+        "total_shots": 800000
+      },
+      "sinter": {
+        "wall_seconds": 1.527451,
+        "shots_per_second": 523748.46,
+        "peak_rss_mb": 90.609,
+        "speedup_vs_1w": 3.7551,
+        "total_shots": 800000
+      },
+      "rsinter_vs_sinter_throughput_ratio": 0.6316,
+      "sinter_vs_rsinter_rss_ratio": 1.9512
+    }
+  ],
+  "ler_agreement": [
+    {
+      "circuit": "surface_d5_r5_p0.002.stim",
+      "distance": 5,
+      "rounds": 5,
+      "p": 0.002,
+      "rsinter_shots": 300000,
+      "rsinter_errors": 336,
+      "rsinter_ler": 0.00112,
+      "rsinter_wilson_95": [
+        0.0010065297290621086,
+        0.0012462462871858759
+      ],
+      "sinter_shots": 300000,
+      "sinter_errors": 355,
+      "sinter_ler": 0.0011833333333333333,
+      "sinter_wilson_95": [
+        0.0010665333029324267,
+        0.0013129077580537134
+      ],
+      "fisher_p_value": 0.4932789250792881,
+      "ler_consistent": true
+    },
+    {
+      "circuit": "surface_d5_r5_p0.003.stim",
+      "distance": 5,
+      "rounds": 5,
+      "p": 0.003,
+      "rsinter_shots": 300000,
+      "rsinter_errors": 1081,
+      "rsinter_ler": 0.0036033333333333334,
+      "rsinter_wilson_95": [
+        0.003395181401167872,
+        0.0038241976850762055
+      ],
+      "sinter_shots": 300000,
+      "sinter_errors": 1106,
+      "sinter_ler": 0.0036866666666666667,
+      "sinter_wilson_95": [
+        0.003476058658660722,
+        0.0039099849601335595
+      ],
+      "fisher_p_value": 0.6071654445032352,
+      "ler_consistent": true
+    },
+    {
+      "circuit": "surface_d5_r5_p0.005.stim",
+      "distance": 5,
+      "rounds": 5,
+      "p": 0.005,
+      "rsinter_shots": 300000,
+      "rsinter_errors": 4860,
+      "rsinter_ler": 0.0162,
+      "rsinter_wilson_95": [
+        0.015754405103807746,
+        0.016657984722725235
+      ],
+      "sinter_shots": 300000,
+      "sinter_errors": 4868,
+      "sinter_ler": 0.016226666666666667,
+      "sinter_wilson_95": [
+        0.01578070593996645,
+        0.016685016536982594
+      ],
+      "fisher_p_value": 0.9429570705880935,
+      "ler_consistent": true
+    },
+    {
+      "circuit": "surface_d5_r5_p0.007.stim",
+      "distance": 5,
+      "rounds": 5,
+      "p": 0.007,
+      "rsinter_shots": 300000,
+      "rsinter_errors": 12114,
+      "rsinter_ler": 0.04038,
+      "rsinter_wilson_95": [
+        0.0396814637291931,
+        0.041090306862107205
+      ],
+      "sinter_shots": 300000,
+      "sinter_errors": 11981,
+      "sinter_ler": 0.03993666666666667,
+      "sinter_wilson_95": [
+        0.03924185156804121,
+        0.04064326371009202
+      ],
+      "fisher_p_value": 0.38540461701102774,
+      "ler_consistent": true
+    },
+    {
+      "circuit": "surface_d9_r9_p0.002.stim",
+      "distance": 9,
+      "rounds": 9,
+      "p": 0.002,
+      "rsinter_shots": 300000,
+      "rsinter_errors": 24,
+      "rsinter_ler": 8e-05,
+      "rsinter_wilson_95": [
+        5.376283678470296e-05,
+        0.00011903981323673023
+      ],
+      "sinter_shots": 300000,
+      "sinter_errors": 24,
+      "sinter_ler": 8e-05,
+      "sinter_wilson_95": [
+        5.376283678470296e-05,
+        0.00011903981323673023
+      ],
+      "fisher_p_value": 0.9999999982905241,
+      "ler_consistent": true
+    },
+    {
+      "circuit": "surface_d9_r9_p0.003.stim",
+      "distance": 9,
+      "rounds": 9,
+      "p": 0.003,
+      "rsinter_shots": 300000,
+      "rsinter_errors": 212,
+      "rsinter_ler": 0.0007066666666666666,
+      "rsinter_wilson_95": [
+        0.0006177544916281748,
+        0.0008083654431707959
+      ],
+      "sinter_shots": 300000,
+      "sinter_errors": 203,
+      "sinter_ler": 0.0006766666666666667,
+      "sinter_wilson_95": [
+        0.0005897890855696106,
+        0.0007763316175112867
+      ],
+      "fisher_p_value": 0.6944867478061995,
+      "ler_consistent": true
+    },
+    {
+      "circuit": "surface_d9_r9_p0.005.stim",
+      "distance": 9,
+      "rounds": 9,
+      "p": 0.005,
+      "rsinter_shots": 300000,
+      "rsinter_errors": 2717,
+      "rsinter_ler": 0.009056666666666666,
+      "rsinter_wilson_95": [
+        0.008723899771174326,
+        0.00940200632515513
+      ],
+      "sinter_shots": 300000,
+      "sinter_errors": 2629,
+      "sinter_ler": 0.008763333333333333,
+      "sinter_wilson_95": [
+        0.008436054797851091,
+        0.009103192143901649
+      ],
+      "fisher_p_value": 0.23199761929319415,
+      "ler_consistent": true
+    },
+    {
+      "circuit": "surface_d9_r9_p0.007.stim",
+      "distance": 9,
+      "rounds": 9,
+      "p": 0.007,
+      "rsinter_shots": 300000,
+      "rsinter_errors": 12293,
+      "rsinter_ler": 0.04097666666666667,
+      "rsinter_wilson_95": [
+        0.04027315852144797,
+        0.04169193012291181
+      ],
+      "sinter_shots": 300000,
+      "sinter_errors": 12293,
+      "sinter_ler": 0.04097666666666667,
+      "sinter_wilson_95": [
+        0.04027315852144797,
+        0.04169193012291181
+      ],
+      "fisher_p_value": 0.9999999993753553,
+      "ler_consistent": true
+    }
+  ],
+  "headline": {
+    "max_workers": 8,
+    "rsinter_max_workers_wall_seconds": 2.418573,
+    "sinter_max_workers_wall_seconds": 1.527451,
+    "rsinter_max_workers_shots_per_second": 330773.58,
+    "sinter_max_workers_shots_per_second": 523748.46,
+    "rsinter_max_workers_peak_rss_mb": 46.438,
+    "sinter_max_workers_peak_rss_mb": 90.609,
+    "rsinter_scaling_1w_to_max": 2.2565,
+    "sinter_scaling_1w_to_max": 3.7551,
+    "sinter_vs_rsinter_rss_ratio_max_workers": 1.9512
+  }
+}
