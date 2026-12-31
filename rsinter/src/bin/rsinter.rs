@@ -377,7 +377,11 @@ fn run_bb_circuit_bposd_memory(args: BbCircuitBposdMemoryArgs) -> Result<(), Str
         let variant = osd_variant.unwrap_or(OsdVariant::Osd0);
         let report = ComparisonReport {
             osd_method: variant.effective_for_order(config.osd_order).planner_name(),
-            export: export_comparison_case_for_code_with_osd_variant(&args.code_id, config, variant)?,
+            export: export_comparison_case_for_code_with_osd_variant(
+                &args.code_id,
+                config,
+                variant,
+            )?,
         };
         serde_json::to_writer_pretty(std::io::stdout(), &report).map_err(|e| e.to_string())?;
         println!();

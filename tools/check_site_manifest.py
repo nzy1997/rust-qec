@@ -24,6 +24,7 @@ REQUIRED_FAMILY_IDS = {
 }
 OPTIONAL_FAMILY_IDS = {
     "atom-loss-erasure-track",
+    "rsinter-vs-sinter",
 }
 FAMILY_REQUIRED_FIELDS = {"id", "title", "status", "source_docs", "claims_limit", "evidence_items"}
 ITEM_REQUIRED_FIELDS = {
@@ -94,6 +95,9 @@ RSTIM_VS_STIM_OPTIONAL_ARTIFACTS = {
     "benchmarks/rstim_vs_stim_simulator/results/compiled-steady-matrix-release/report.md": "markdown",
     "benchmarks/rstim_vs_stim_simulator/results/compiled-steady-matrix-release/environment.json": "json",
     "benchmarks/rstim_vs_stim_simulator/results/compiled-steady-matrix-release/provenance.json": "json",
+    "benchmarks/rstim_vs_stim_simulator/results/dem-extract-release/results.csv": "csv",
+    "benchmarks/rstim_vs_stim_simulator/results/dem-extract-release/summary.json": "json",
+    "benchmarks/rstim_vs_stim_simulator/results/dem-extract-release/report.md": "markdown",
 }
 RSTIM_VS_STIM_REQUIRED_PROVENANCE_REQUIREMENTS = (
     "OS",

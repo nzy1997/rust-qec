@@ -525,13 +525,201 @@
     {
       "id": "qec-code-random-window",
       "title": "qec-code Random Window",
-      "status": "local-only",
+      "status": "partial",
       "source_docs": [
         "docs/showcases/qec-code-random-window-benchmark.md",
-        "benchmarks/qec_code_random_window/README.md"
+        "benchmarks/qec_code_random_window/README.md",
+        "qec-code/doc/distance_benchmark.md"
       ],
       "claims_limit": "Local-only evidence for random-window upper-bound searches. Generated outputs remain under benchmarks/out/qec_code_random_window/ and are not site-facing benchmark claims.",
       "evidence_items": [
+        {
+          "id": "qec-code-distance-full",
+          "title": "CSS code-distance benchmark (full): qec-code vs Stim & pinned tropidist",
+          "status": "partial",
+          "tier": "full",
+          "artifacts": [
+            {
+              "path": "benchmarks/qec_code_random_window/results/distance-full/results.csv",
+              "kind": "csv",
+              "checked": true
+            },
+            {
+              "path": "benchmarks/qec_code_random_window/results/distance-full/summary.json",
+              "kind": "summary",
+              "checked": true
+            },
+            {
+              "path": "benchmarks/qec_code_random_window/results/distance-full/code_distance_benchmark.png",
+              "kind": "image",
+              "checked": true
+            },
+            {
+              "path": "benchmarks/qec_code_random_window/results/distance-full/summary.md",
+              "kind": "report",
+              "checked": true
+            }
+          ],
+          "commands": [
+            "cargo build --locked --release -p qec-code --features cli,distance-ilp-highs",
+            "python3 -m benchmarks.qec_code_random_window.distance_track run --tier full --out benchmarks/qec_code_random_window/results/distance-full"
+          ],
+          "provenance": {
+            "schema_version": 1,
+            "artifact_date": {
+              "status": "recorded",
+              "value": "2026-12-31T02:55:07Z"
+            },
+            "source_commit": {
+              "status": "recorded",
+              "value": "feb53f60c4289ca92cd4324a86a76cd1dbee31fb"
+            },
+            "commands": {
+              "status": "recorded",
+              "value": [
+                "cargo build --locked --release -p qec-code --features cli,distance-ilp-highs",
+                "python3 -m benchmarks.qec_code_random_window.distance_track run --tier full --out benchmarks/qec_code_random_window/results/distance-full"
+              ]
+            },
+            "os": {
+              "status": "recorded",
+              "value": "macOS 27.3.1 (build 26C91)"
+            },
+            "cpu_model": {
+              "status": "recorded",
+              "value": "Apple M4"
+            },
+            "rust_version": {
+              "status": "recorded",
+              "value": "rustc 1.93.1 (01f6ddf75 2026-02-11) (Homebrew)"
+            },
+            "python_version": {
+              "status": "recorded",
+              "value": "Python 3.14.7"
+            },
+            "dependency_versions": {
+              "status": "recorded",
+              "value": {
+                "qec-code": "0.4.1",
+                "qec-ilp-core": "0.4.1",
+                "stim": "1.15.0",
+                "numpy": "2.4.2",
+                "matplotlib": "3.10.8",
+                "cargo": "cargo 1.93.1 (Homebrew)"
+              }
+            },
+            "external_repository_commits": {
+              "status": "recorded",
+              "value": [
+                {
+                  "repository": "https://github.com/Fanerst/tropidist",
+                  "commit": "1b33fa5607d816eb11a340793e6b493adbdc0ffd",
+                  "role": "pinned_reference_baseline",
+                  "source_doc": "qec-code/doc/distance_benchmark.md",
+                  "note": "Pinned reference baseline recorded on Apple M4 (macOS 27.0.1, 2026-12-03) from Fanerst/tropidist commit 1b33fa5607d816eb11a340793e6b493adbdc0ffd; not re-executed live in this run."
+                }
+              ]
+            },
+            "seed_policy": {
+              "status": "recorded",
+              "value": {
+                "random_window_seeds": [
+                  7,
+                  11,
+                  17
+                ],
+                "iterations": 500,
+                "restarts": 1,
+                "target_weight": null,
+                "highs_threads": 1,
+                "highs_mip_gap": 0,
+                "stim_warmup_pairs": 1,
+                "stim_timed_pairs": 3
+              }
+            },
+            "build_profile": {
+              "status": "recorded",
+              "value": {
+                "profile": "release",
+                "binary": "target/release/qec-code",
+                "features": [
+                  "cli",
+                  "distance-ilp-highs"
+                ],
+                "build_command": "cargo build --locked --release -p qec-code --features cli,distance-ilp-highs"
+              }
+            },
+            "shots_or_error_budget": {
+              "status": "recorded",
+              "value": {
+                "tier": "full",
+                "cases": [
+                  "steane",
+                  "surface_d5",
+                  "surface_d9",
+                  "toric_d5",
+                  "toric_d9",
+                  "color_d5",
+                  "color_d9",
+                  "bb72",
+                  "bb90",
+                  "bb108",
+                  "bb144",
+                  "bb288"
+                ],
+                "random_window_iterations": 500,
+                "random_window_restarts": 1,
+                "random_window_seeds": [
+                  7,
+                  11,
+                  17
+                ],
+                "highs_time_limit_seconds": 30
+              }
+            },
+            "artifact_hashes": {
+              "status": "recorded",
+              "value": {
+                "benchmarks/qec_code_random_window/results/distance-full/results.csv": {
+                  "sha256": "9459f30d28e175ae58b07174a47c6816650ea603a650af572718c8cdac82f34b"
+                },
+                "benchmarks/qec_code_random_window/results/distance-full/summary.json": {
+                  "sha256": "305b0e7809778945f53e7808658d37228b2a742e4fa0f280878a2fbd3d73b0a2"
+                },
+                "benchmarks/qec_code_random_window/results/distance-full/code_distance_benchmark.png": {
+                  "sha256": "b1c9325a4bf3e5f76c77f358e14daddacd1b658867fe76bce3eb2bef6140eda2"
+                },
+                "benchmarks/qec_code_random_window/results/distance-full/summary.md": {
+                  "sha256": "da84f9e6aebac15f7c79b99b117004a8ad029c0c56c9b7ef83f18c50af9ad7a0"
+                }
+              }
+            }
+          },
+          "provenance_requirements": [
+            "OS",
+            "CPU model",
+            "Rust version",
+            "Python version",
+            "dependency versions",
+            "external repository commits",
+            "command line",
+            "seeds",
+            "build profile",
+            "shots or error budgets",
+            "date"
+          ],
+          "provenance_sources": [
+            "qec-code/doc/distance_benchmark.md",
+            "benchmarks/qec_code_random_window/README.md",
+            "benchmarks/qec_code_random_window/results/distance-full/provenance.json"
+          ],
+          "claims_limit": "Checked code-distance artifacts document live qec-code random-window and HiGHS ILP runs plus live Stim shortest_graphlike_error on graphlike CSS codes in the recorded environment; tropidist timings are a pinned reference baseline from commit 1b33fa56.",
+          "caveats": [
+            "HiGHS ILP runs single-threaded with a fixed wall-clock limit; large BB codes may terminate at the limit with a feasible upper-bound witness.",
+            "Stim shortest_graphlike_error applies only to graphlike CSS codes (column weight <= 2: rotated surface and toric codes).",
+            "Pinned tropidist timings from qec-code/doc/distance_benchmark.md (1b33fa56) are reference baselines and were not re-executed live."
+          ]
+        },
         {
           "id": "qec-code-random-window-local-pipeline",
           "title": "qec-code random-window local pipeline",
@@ -623,16 +811,16 @@
             "artifact_date": {
               "status": "recorded",
               "value": {
-              "correctness_summary_commit_time": "2026-07-08T08:56:33+08:00",
-              "distribution_artifacts_commit_time": "2026-07-10T04:25:46+08:00"
+                "correctness_summary_commit_time": "2026-07-08T08:56:33+08:00",
+                "distribution_artifacts_commit_time": "2026-07-10T04:25:46+08:00"
               }
             },
             "source_commit": {
               "status": "recorded",
               "value": {
-              "correctness_summary": "ffb8b51af0f94e19d4cae902e3ac2fe4c81e46b9",
-              "distribution_artifacts": "d4ae2e383998cbff7356e5ba6413c48145ea5a36",
-              "showcase_update_base": "8c3dcdc"
+                "correctness_summary": "ffb8b51af0f94e19d4cae902e3ac2fe4c81e46b9",
+                "distribution_artifacts": "d4ae2e383998cbff7356e5ba6413c48145ea5a36",
+                "showcase_update_base": "8c3dcdc"
               }
             },
             "commands": {
@@ -683,24 +871,24 @@
                 "correctness_seeds": [
                   12345
                 ],
-              "speed_rstim_variants_seed": "not applicable to this correctness-only card",
-              "speed_stim_cli_seed_policy": "not applicable to this correctness-only card"
+                "speed_rstim_variants_seed": "not applicable to this correctness-only card",
+                "speed_stim_cli_seed_policy": "not applicable to this correctness-only card"
               }
             },
             "build_profile": {
               "status": "recorded",
               "value": {
-              "correctness_rstim_binary": "target/debug/rstim",
-              "stim_cli": "stim on PATH"
+                "correctness_rstim_binary": "target/debug/rstim",
+                "stim_cli": "stim on PATH"
               }
             },
             "shots_or_error_budget": {
               "status": "recorded",
               "value": {
-              "full_fixture_shots": 1024,
-              "distribution_case_count": 8,
-              "distribution_shots_per_case": 100000,
-              "stim_version_from_fixture_manifest": "1.15.0"
+                "full_fixture_shots": 1024,
+                "distribution_case_count": 8,
+                "distribution_shots_per_case": 100000,
+                "stim_version_from_fixture_manifest": "1.15.0"
               }
             },
             "artifact_hashes": {
@@ -1780,6 +1968,139 @@
             "Steady-state medians exclude one-time circuit/DEM compilation and pipe transport and include b8 output packing.",
             "Results are single-host release measurements and do not establish a cross-machine or universal speedup."
           ]
+        },
+        {
+          "artifacts": [
+            {
+              "checked": true,
+              "kind": "csv",
+              "path": "benchmarks/rstim_vs_stim_simulator/results/dem-extract-release/results.csv"
+            },
+            {
+              "checked": true,
+              "kind": "json",
+              "path": "benchmarks/rstim_vs_stim_simulator/results/dem-extract-release/summary.json"
+            },
+            {
+              "checked": true,
+              "kind": "markdown",
+              "path": "benchmarks/rstim_vs_stim_simulator/results/dem-extract-release/report.md"
+            }
+          ],
+          "commands": [
+            "python3 -m benchmarks.rstim_vs_stim_simulator.run_dem_extract run --tier smoke --out /tmp/dem-extract-smoke",
+            "python3 -m benchmarks.rstim_vs_stim_simulator.run_dem_extract run --tier full --profile release --out benchmarks/rstim_vs_stim_simulator/results/dem-extract-release",
+            "python3 -m benchmarks.rstim_vs_stim_simulator.run_dem_extract verify --dir benchmarks/rstim_vs_stim_simulator/results/dem-extract-release"
+          ],
+          "id": "dem-extract-full-release",
+          "provenance": {
+            "artifact_date": {
+              "status": "recorded",
+              "value": "2026-12-31"
+            },
+            "artifact_hashes": {
+              "status": "recorded",
+              "value": {
+                "benchmarks/rstim_vs_stim_simulator/results/dem-extract-release/report.md": {
+                  "sha256": "355208d1d8436638ca0d8f594f2baf46206151758d370d2980aedc7b4762c892"
+                },
+                "benchmarks/rstim_vs_stim_simulator/results/dem-extract-release/results.csv": {
+                  "sha256": "c4a017d3a2cfbb717020e3400f4645fb2a0e67145064f6125e7b2e036e946548"
+                },
+                "benchmarks/rstim_vs_stim_simulator/results/dem-extract-release/summary.json": {
+                  "sha256": "34c6c9cea6490bf3494be9137624bf2b850f8ce0beba533ccf58746e28f1fb76"
+                }
+              }
+            },
+            "build_profile": {
+              "status": "recorded",
+              "value": {
+                "profile": "release",
+                "rstim_helper": "target/release/examples/dem_extract_bench"
+              }
+            },
+            "commands": {
+              "status": "recorded",
+              "value": [
+                "python3 -m benchmarks.rstim_vs_stim_simulator.run_dem_extract run --tier full --profile release --out benchmarks/rstim_vs_stim_simulator/results/dem-extract-release",
+                "python3 -m benchmarks.rstim_vs_stim_simulator.run_dem_extract verify --dir benchmarks/rstim_vs_stim_simulator/results/dem-extract-release"
+              ]
+            },
+            "cpu_model": {
+              "status": "recorded",
+              "value": "Apple M4"
+            },
+            "dependency_versions": {
+              "status": "recorded",
+              "value": {
+                "rstim_version": "rstim 0.4.1",
+                "stim_version": "1.15.0"
+              }
+            },
+            "external_repository_commits": {
+              "status": "recorded",
+              "value": []
+            },
+            "os": {
+              "status": "recorded",
+              "value": "macOS-27.3.1-arm64-arm-64bit-Mach-O"
+            },
+            "python_version": {
+              "status": "recorded",
+              "value": "Python 3.14.7"
+            },
+            "rust_version": {
+              "status": "recorded",
+              "value": "rustc 1.93.1 (01f6ddf75 2026-02-11) (Homebrew)"
+            },
+            "schema_version": 1,
+            "seed_policy": {
+              "status": "recorded",
+              "value": {
+                "mode": "deterministic_no_rng",
+                "correctness_seeds": "deterministic_no_rng",
+                "speed_rstim_variants_seed": "deterministic_no_rng",
+                "speed_stim_cli_seed_policy": "deterministic_no_rng"
+              }
+            },
+            "shots_or_error_budget": {
+              "status": "recorded",
+              "value": {
+                "case_count": 9,
+                "max_prob_abs_tol": 1e-12,
+                "measure_rounds": 7,
+                "tier": "full",
+                "total_prob_mass_abs_tol": 1e-09,
+                "warmup_rounds": 2
+              }
+            },
+            "source_commit": {
+              "status": "recorded",
+              "value": "feb53f60c4289ca92cd4324a86a76cd1dbee31fb"
+            }
+          },
+          "status": "existing",
+          "tier": "full",
+          "title": "In-process rstim-vs-Stim DEM extraction benchmark (surface d=5..25 raw/decomposed, BB144 raw)",
+          "claims_limit": "Single-host release in-process DEM extraction timings on pinned surface-code and BB144 fixtures; not a general cross-machine ranking.",
+          "provenance_requirements": [
+            "OS",
+            "CPU model",
+            "Rust version",
+            "Python version",
+            "dependency versions",
+            "Stim version",
+            "external repository commits",
+            "command line",
+            "seeds",
+            "build profile",
+            "shot counts",
+            "date"
+          ],
+          "provenance_sources": [
+            "benchmarks/rstim_vs_stim_simulator/results/dem-extract-release/provenance.json",
+            "benchmarks/rstim_vs_stim_simulator/results/dem-extract-release/report.md"
+          ]
         }
       ]
     },
@@ -2043,6 +2364,194 @@
           "caveats": [
             "Mid-SWAP PyMatching fixed-weight baseline still uses canonical syndromes from the envelope compiler, isolating weight conditioning.",
             "Dual-rail cavity conditioned vs. unconditioned comparison uses empirical joint-logical fits on identical evaluation shots."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rsinter-vs-sinter",
+      "title": "rsinter vs. Sinter Multi-Core Sweeps",
+      "status": "existing",
+      "source_docs": [
+        "benchmarks/rsinter_vs_sinter/README.md"
+      ],
+      "claims_limit": "Single-host release measurements on pinned rotated surface-code fixtures; not a general cross-machine ranking.",
+      "evidence_items": [
+        {
+          "id": "rsinter-vs-sinter-full",
+          "title": "End-to-end multi-core rsinter vs. Python Sinter sweep (full)",
+          "status": "existing",
+          "tier": "full",
+          "artifacts": [
+            {
+              "path": "benchmarks/rsinter_vs_sinter/results/full/results.csv",
+              "kind": "csv",
+              "checked": true
+            },
+            {
+              "path": "benchmarks/rsinter_vs_sinter/results/full/summary.json",
+              "kind": "summary",
+              "checked": true
+            },
+            {
+              "path": "benchmarks/rsinter_vs_sinter/results/full/rsinter_vs_sinter.png",
+              "kind": "image",
+              "checked": true
+            },
+            {
+              "path": "benchmarks/rsinter_vs_sinter/results/full/summary.md",
+              "kind": "report",
+              "checked": true
+            }
+          ],
+          "commands": [
+            "python3 -m benchmarks.rsinter_vs_sinter.run --tier full --out benchmarks/rsinter_vs_sinter/results/full"
+          ],
+          "provenance": {
+            "schema_version": 1,
+            "artifact_date": {
+              "status": "recorded",
+              "value": "2026-12-31T02:55:14Z"
+            },
+            "source_commit": {
+              "status": "recorded",
+              "value": "feb53f60c4289ca92cd4324a86a76cd1dbee31fb"
+            },
+            "commands": {
+              "status": "recorded",
+              "value": [
+                "python3 -m benchmarks.rsinter_vs_sinter.run --tier full --out benchmarks/rsinter_vs_sinter/results/full"
+              ]
+            },
+            "os": {
+              "status": "recorded",
+              "value": "macOS 27.3.1 (build 26C91)"
+            },
+            "cpu_model": {
+              "status": "recorded",
+              "value": "Apple M4"
+            },
+            "rust_version": {
+              "status": "recorded",
+              "value": "rustc 1.93.1 (01f6ddf75 2026-02-11) (Homebrew)"
+            },
+            "python_version": {
+              "status": "recorded",
+              "value": "Python 3.14.7"
+            },
+            "dependency_versions": {
+              "status": "recorded",
+              "value": {
+                "stim": "1.15.0",
+                "sinter": "1.16.0",
+                "pymatching": "2.4.0",
+                "numpy": "2.6.0",
+                "matplotlib": "3.11.2",
+                "rstim": "0.4.1",
+                "rmatching": "0.4.1",
+                "rsinter": "0.4.1",
+                "cargo": "cargo 1.93.1 (Homebrew)"
+              }
+            },
+            "external_repository_commits": {
+              "status": "recorded",
+              "value": []
+            },
+            "seed_policy": {
+              "status": "recorded",
+              "value": {
+                "policy": "independent_os_entropy_per_worker",
+                "rsinter": "StdRng::from_entropy() per Rayon task",
+                "sinter": "Stim default OS-entropy seeding per multiprocessing worker",
+                "validation": "two-sided Fisher exact test per circuit (alpha=0.01)"
+              }
+            },
+            "build_profile": {
+              "status": "recorded",
+              "value": {
+                "profile": "release",
+                "features": [
+                  "rmatching-runner"
+                ],
+                "rsinter_binary": "target/release/rsinter"
+              }
+            },
+            "shots_or_error_budget": {
+              "status": "recorded",
+              "value": {
+                "tier": "full",
+                "shots_per_task": 100000,
+                "num_tasks": 8,
+                "total_shots_per_sweep": 800000,
+                "worker_counts": [
+                  1,
+                  4,
+                  8
+                ],
+                "start_batch_size": 1024,
+                "max_batch_size": 8192,
+                "distances": [
+                  5,
+                  9
+                ],
+                "p_values": [
+                  0.002,
+                  0.003,
+                  0.005,
+                  0.007
+                ],
+                "fixture_sha256": {
+                  "benchmarks/rsinter_vs_sinter/fixtures/surface_d5_r5_p0.002.stim": "16bc3e6332bbf4597034b9a9e5e6583320933ccc351ec2ee40830012c0365c27",
+                  "benchmarks/rsinter_vs_sinter/fixtures/surface_d5_r5_p0.003.stim": "e3f3e63d543db678387d8e5de782eaf18cf8844f456f550035dedc56e9e1d06e",
+                  "benchmarks/rsinter_vs_sinter/fixtures/surface_d5_r5_p0.005.stim": "205562fcd5bdf9de9ec513fd72742c132deb624011b0daf6cd28053ad147a381",
+                  "benchmarks/rsinter_vs_sinter/fixtures/surface_d5_r5_p0.007.stim": "efe2879c56a12374a73698bb9b42e4cf0e9aab31326fd48cee118327f98cd24c",
+                  "benchmarks/rsinter_vs_sinter/fixtures/surface_d9_r9_p0.002.stim": "816689efb4fbef3e511a90b459c55beb501ae993b218b16abc9c9731db48908a",
+                  "benchmarks/rsinter_vs_sinter/fixtures/surface_d9_r9_p0.003.stim": "8f9bddcb2bbf8aa87cd5a6583816b15d7919d620822daedcf597a8a6796486a6",
+                  "benchmarks/rsinter_vs_sinter/fixtures/surface_d9_r9_p0.005.stim": "ce22ed974499c311f9859f188de0896af5228cda3c5ebe62fb7864fbd1a3ee38",
+                  "benchmarks/rsinter_vs_sinter/fixtures/surface_d9_r9_p0.007.stim": "5d76af39a3b41a47e51a72385c57922f3a187459a57b96214eba49bf9f7c2fb7"
+                }
+              }
+            },
+            "artifact_hashes": {
+              "status": "recorded",
+              "value": {
+                "benchmarks/rsinter_vs_sinter/results/full/results.csv": {
+                  "sha256": "8bf79e1104bb9cf1391c52c5c4f4063ee46ae431b5441001cdd6d5da064b8f06"
+                },
+                "benchmarks/rsinter_vs_sinter/results/full/summary.json": {
+                  "sha256": "cb1175f47e3a54b7bc791e11e3d64fec1a98f7f5bd841e9276563950f4c765a8"
+                },
+                "benchmarks/rsinter_vs_sinter/results/full/rsinter_vs_sinter.png": {
+                  "sha256": "ea1815cfa99bb5bdee49444fd054b4bd243a552c3fbfaf79a14bec87bdaa2556"
+                },
+                "benchmarks/rsinter_vs_sinter/results/full/summary.md": {
+                  "sha256": "eea909ac60632e44795ecf43ca0c195f70339ae0e2b04db0808c5b1cca961302"
+                }
+              }
+            }
+          },
+          "provenance_requirements": [
+            "OS",
+            "CPU model",
+            "Rust version",
+            "Python version",
+            "dependency versions",
+            "external repository commits",
+            "command line",
+            "seeds",
+            "build profile",
+            "shots or error budgets",
+            "date"
+          ],
+          "provenance_sources": [
+            "benchmarks/rsinter_vs_sinter/README.md",
+            "benchmarks/rsinter_vs_sinter/results/full/provenance.json"
+          ],
+          "claims_limit": "Checked end-to-end sweep artifacts compare release rsinter (rstim + rmatching) against Python Sinter (stim + pymatching) on identical pinned rotated surface-code memory-X circuits in the recorded environment only.",
+          "caveats": [
+            "rsinter parallelizes across tasks via Rayon threads in one process; Sinter distributes batches across multiprocessing worker subprocesses.",
+            "External /usr/bin/time -l peak RSS captures full single-process memory for rsinter and parent-process lower-bound RSS for Sinter.",
+            "Logical error rates are verified per circuit with two-sided Fisher exact tests (alpha=0.01)."
           ]
         }
       ]
